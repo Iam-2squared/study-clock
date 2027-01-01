@@ -1159,6 +1159,7 @@ function highCity(a){
   const [stone,trim]=paint
   const shadow=blend(ink,stone,.4),edge=blend(stone,lit,.45)
   const glint=blend(trim,'#fff8d3',.49)
+  const windowLight=blend(edge,lit,.52+.48*a.night)
   // The glass, masonry and woodwork have separate patterns at each distance.
   function block(x,top,base,r,seed,far){
     const size=base-top
@@ -1198,7 +1199,9 @@ function highCity(a){
       for(let dx=3-r;dx<r-2;dx+=far?4:5){
         const n=grain(dx+seed,floor)
         box(x+dx-1,j+1,far?3:4,far?4:6,ink)
-        box(x+dx,j+1,far?1:2,far?3:4,n<.25?stone:n>.77?glint:lit)
+        const on=n<.21+.41*phase+.3*a.night
+        box(x+dx,j+1,far?1:2,far?3:4,on?(n<.19?glint:windowLight):stone)
+        if(!far&&on&&a.night>.35)box(x+dx-2,j,6,7,lit+'24')
         if(!far){
           box(x+dx,j+3,2,1,shadow)
           if(n>.58)box(x+dx-1,j+6,4,1,edge)

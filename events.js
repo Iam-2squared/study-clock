@@ -476,3 +476,41 @@ function constructionLife(t,now){
     fx.globalAlpha=1
   }
 }
+
+// One lantern per cumulative hour, retained across breaks and timer-only resets.
+// The procession lives above the digits and leaves the home button clear.
+function lanterns(t,hours){
+  const {width:w,height:h}=life
+  const era=scene.world
+  const circuit=era==='mars'||era==='modern'
+  const gem=era==='dragon'||era==='frost'||era==='atlantis'||era==='sky'
+  const ink=realms[era]?.ink||'#322044'
+  const glass=gem?'#6ffbec':era==='sakura'||era==='inferno'?'#ff735b':'#ffbe55'
+  for(let i=0;i<hours;i++){
+    const phase=t*.66+i*2.2
+    const x=Math.round(w*(.05+.044*((i*7)%20))+Math.sin(phase)*1.2)
+    const y=Math.round(h*(.089+.046*(i%2)) + Math.cos(phase)*2)
+    const light=Math.sin(phase*3)>.3?'#fffce0':'#ffec9a'
+    fx.globalAlpha=.79+.14*Math.cos(phase)
+    for(let j=-6;j<=6;j++){
+      const d=Math.round(Math.sqrt(36-j*j))
+      pixel(x-d,y+j,2*d+1,1,glass+(Math.abs(j)>4?'14':'26'))
+    }
+    if(circuit){
+      pixel(x-5,y,11,1,light)
+      for(const d of [-1,1]){
+        pixel(x+d*4-1,y-2,3,5,'#5468c9')
+        pixel(x+d*4-1,y-1,3,1,'#a5c5ff')
+      }
+      pixel(x-1,y-2,3,5,'#ffffff')
+      pixel(x-1,y,3,1,'#f29a33')
+      pixel(x,y-5,1,3,light)
+    }else if(gem){
+      sprite(['...l...','..glg..','.gglgg.','gglllgg','.gglgd.','..dgd..','...g...','...l...'],x-3,y-3,{l:light,g:glass,d:'#2badc0'})
+    }else{
+      sprite(['.ddddd.','.ggggg.','gglllgg','gglllgg','gglllgg','.ggggg.','.ddddd.','...g...'],x-3,y-4,{l:light,g:glass,d:ink})
+    }
+    if(i%2)pixel(x+Math.sin(phase)*2,y+6,1,2,light)
+  }
+  fx.globalAlpha=1
+}

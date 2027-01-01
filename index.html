@@ -383,10 +383,11 @@ function tick(){
   const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
   const daySecond=Math.floor((state.past+ms)/1000)%1200
   const world=state.era||eras[selected]?.id
-  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,seconds].join('/')
+  const hours=Math.floor(total/HOUR)
+  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,seconds,hours].join('/')
   if(key===last)return
   last=key
-  scene={progress,second:daySecond,world,stage}
+  scene={progress,second:daySecond,world,stage,hours}
   document.body.dataset.world=world||'locked'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
@@ -551,7 +552,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   }
   const activity=canvas===$('sky')?constructionLayer(era,w,h,progress):null
   if(activity)scene.activity=activity
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity}
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
   if(era==='sky'){
     highCity(tools)
     skyKingdom(tools,night,level)
@@ -725,7 +726,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   for(let i=0;i<h-shore-offset;i++){
     ctx.drawImage(canvas,0,shore+offset-1-i,w,1,Math.round(rand()*5-2),shore+i,w,1)
     box(0,shore+i,w,1,realm?realm.water:modern?'#0f245f77':ancient?'#5e253977':'#34295799')
-    for(let j=0;j<w/24;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
+    for(let j=0;j<w/34;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
   waterfront(tools)
   if(realm){if(progress>=.044)foreground(tools)}
@@ -888,6 +889,7 @@ function animate(){
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
     constructionLife(t,now)
+    lanterns(t,scene.hours)
     const p=scene.progress
     if(state.era==='sky'){
       const {base,r}=skyLayout(w,h,p)
