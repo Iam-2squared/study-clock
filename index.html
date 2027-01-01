@@ -879,9 +879,11 @@ function animate(){
     }else{
       if(lift<=.08){
         const ground=shore+Math.round(lift*h*.65)
+        waterLife(t,ground,p)
         walkers(t,ground,Math.round(w*(.28+.57*p)))
       }else{
         const {base,span}=orbitLayout(w,h,lift)
+        spaceTraffic(t,lift)
         walkers(t,base+1,Math.round(span*1.65))
       }
     }

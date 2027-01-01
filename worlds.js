@@ -393,7 +393,7 @@ function foreground(a){
 }
 // Larger landmarks have their own growth curve beyond the first row of houses.
 function landmark(a){
-  const {w,box,shore:y,ink,era,progress:p}=a
+  const {w,box,shore:y,ink,lit,era,progress:p}=a
   const x=Math.round(w*.22),base=Math.round(y-20-p*14)
   if(era==='egypt'){
     const sx=Math.round(w*.69),sy=Math.round(y-19-22*p)

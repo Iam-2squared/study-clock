@@ -131,9 +131,9 @@ function flyby(t,seconds){
   if(world==='modern'&&p>.063) capsule(t,p)
   const action=secret?.kind==='sky'
   const passed=action?(performance.now()-secret.start)/1000:0
-  const period=world==='dragon'?25:world==='sky'?37:world==='ancient'?103:123
+  const period=world==='sky'?34:world==='dragon'?23:26
   const duration=world==='sky'?30:world==='dragon'?19:16
-  const phase=action?passed/7:((seconds+period+(world==='dragon'||world==='sky'?4:-10))%period)/duration
+  const phase=action?passed/7:((seconds+4)%period)/duration
   if(phase>=1)return
   const u=reduced.matches ? .27 : phase
   const x=(w+100)*u-50
@@ -223,11 +223,11 @@ function polarTrain(x,y,t){
 function atmosphere(t){
   const {world,progress:p}=scene
   const w=life.width,h=life.height
-  const colors={sakura:'#ffd4ef',frost:'#f4fdff',inferno:'#ffb53c',grove:'#ebff88',atlantis:'#d1fafa',candy:'#ffdf8e',dragon:'#a3fff8',egypt:'#ffdb84',sky:'#fff',mars:'#fff3b6'}
+  const colors={modern:'#b2e8ff',ancient:'#ffbc6f',medieval:'#ffe686',sakura:'#ffd4ef',frost:'#f4fdff',inferno:'#ffb53c',grove:'#ebff88',atlantis:'#d1fafa',candy:'#ffdf8e',dragon:'#a3fff8',egypt:'#ffdb84',sky:'#fff',mars:'#fff3b6'}
   const hue=colors[world]
   if(!hue)return
-  const up=['inferno','grove','atlantis','dragon'].includes(world)
-  for(let i=0;i<Math.min(80,w/14+12*p);i++){
+  const up=['ancient','medieval','inferno','grove','atlantis','dragon'].includes(world)
+  for(let i=0;i<Math.min(100,w/26+40*p);i++){
     const v=(i*.618+t*(.018+.003*(i%6)))%1
     const x=(i*137.1+9*Math.sin(t*.7+i)+w)%w
     const y=h*(.48+.46*(up?1-v:v))
@@ -281,5 +281,100 @@ function skyLife(t,base,r,p){
       pixel(x-1,y,4,1,'#fffbc5')
       pixel(x,y-1,1,4,'white')
     }
+  }
+}
+
+// A second, smaller population at the docks makes the two streets read separately.
+function dockWorkers(t,y,p){
+  const w=life.width,length=w*.43*clamp((p-.14)/.73)
+  for(let i=0;i<Math.floor(length/22);i++){
+    for(const side of [-1,1]){
+      const x=(side<0?w:0)+side*(10+(length-19)*(.5+.5*Math.sin(t*.19+i*2+side)))
+      pixel(x-2,y-6,5,6,'#201e3e')
+      pixel(x-1,y-7,3,3,'#ffcc95')
+      pixel(x-2,y-8,4,2,'#583751')
+      pixel(x-1,y-4,3,3,i%2?'#6bf4ea':'#ff845b')
+      pixel(x+Math.floor(t*6+i)%2,y-1,1,2,'#201e3e')
+      if(i%3===0)pixel(x+2,y-4,4,4,'#ce8a50')
+    }
+  }
+}
+function waterLife(t,shore,p){
+  const {width:w,height:h}=life
+  const era=scene.world
+  if(p<.045||shore>=h-10)return
+  const lit=realms[era]?.light||'#ffe7a4',ink=realms[era]?.ink||'#241b3e'
+  const count=Math.min(Math.floor(w/54),1+Math.floor(p*7))
+  dockWorkers(t,shore+Math.round((h-shore)*.32)-3,p)
+  for(let i=0;i<count;i++){
+    const lane=i%2
+    const dir=lane?-1:1
+    const x=((i*.618+.31)*(w+60)+t*(lane?10:14))%(w+60)-30
+    const y=Math.round(shore+(h-shore)*(lane ? .87:.64)+Math.sin(t*2+i))
+    fx.save()
+    fx.translate(Math.round(lane?w-x:x),y)
+    fx.scale(dir,1)
+    if(era==='atlantis'){
+      for(let j=0;j<6;j++){
+        const v=Math.sin(t*3+j)*2-j%3*5
+        sprite(['r.rrr..','rrrrryb','r.rrr..'],-j*7,v,{r:i%2?'#ff8563':'#ffd060',y:'#fff5bf',b:ink})
+      }
+    }else if(era==='mars'){
+      sprite(['.........w....','.......www....','.........b....','....wwwwwb....','...wgggwb.....','..wwgggwwww...','bwwwwwwwwwwwwb','.bbb..bbb.bbb.','.bgb..bgb.bgb.','.bbb..bbb.bbb.'],-7,-9,{w:'#f8e4cb',g:'#29c9e0',b:ink})
+      for(let j=0;j<7;j++)pixel(-10-j*3,-(j+t*7)%4,2,1,'#ffc476')
+    }else if(era==='frost'||era==='modern'){
+      pixel(-14,-4,28,5,ink)
+      pixel(-9,-10,17,7,'#dfebff')
+      pixel(-4,-14,8,4,ink)
+      for(let j=-7;j<7;j+=4)pixel(j,-8,3,3,'#2971a7')
+      pixel(-12,-3,23,2,'#fb6846')
+      for(let j=0;j<4;j++)pixel(-5-j*4,-14-(t*5+j*3)%10,3,3,'#ffffffaa')
+    }else{
+      const sail=era==='inferno'?'#ff7230':era==='sakura'?'#ff9cb3':era==='dragon'?'#86ffdc':'#fff3c4'
+      pixel(-10,-3,21,3,ink)
+      pixel(-8,0,16,2,ink)
+      pixel(-12,-5,4,3,ink)
+      pixel(8,-5,5,3,ink)
+      pixel(-8,-3,17,1,lit)
+      if(era==='grove'||era==='candy'){
+        sprite(['....rrrrr....','..rrwwrrrrr..','.rrrwwrrrwwr.','rrrrrrrrrwwrr','rrrrrrrrrrrrr','....wbbbw....','....wybyw....','....wbbbw....'],-6,-11,{r:i%2?'#ffa954':'#e65772',b:ink,w:'#fff4cb',y:lit})
+      }else if(era==='ancient'||era==='sakura'){
+        for(const dx of [-6,1]){
+          pixel(dx,-8,4,5,ink)
+          pixel(dx,-10,3,3,'#ffcf96')
+          pixel(dx-1,-11,5,2,ink)
+          for(let j=0;j<9;j++)pixel(dx+Math.cos(t*3)*j,-7+j,2,2,'#f3ac70')
+        }
+        if(era==='sakura')pixel(-8,-13,16,3,'#d74055')
+      }else{
+        pixel(-2,-20,1,16,ink)
+        pixel(-1,-20,5,2,'#ff9251')
+        for(let j=0;j<12;j++){
+          const d=Math.floor((j+1)*.8)
+          pixel(0,-17+j,d,1,sail)
+          pixel(-3-d*.7,-17+j,Math.ceil(d*.7),1,j%4?lit:ink)
+        }
+      }
+    }
+    if(era!=='mars'&&era!=='atlantis'){
+      for(let j=0;j<5;j++)pixel(-12-j*5,1+Math.sin(t*5+j)*2,4,1,'#fff4baab')
+      pixel(-8,3,16,1,'#ffffff8a')
+      pixel(-4+Math.sin(t*3)*2,5,9,1,lit)
+    }
+    fx.restore()
+  }
+}
+
+function spaceTraffic(t,lift){
+  const {width:w,height:h}=life
+  for(let i=0;i<1+Math.floor(lift*5);i++){
+    const x=(i*.38*w+t*(12+4*(i%3)))%(w+60)-30
+    const y=h*(i%2 ? .6:.89)+Math.sin(t*.74+i)*5
+    fx.save()
+    fx.translate(Math.round(i%2?w-x:x),Math.round(y))
+    fx.scale(i%2?-1:1,1)
+    sprite(['..r...........','..rr..........','..www..wwww...','..wwwwwwbbcw..','fyggwwwwwwwww.','..wwwwwwwwwwww','..rrrrrrrrrr..','.....www......','....ww........'],0,-5,{r:'#ff637f',w:'#e9f3ff',b:'#152447',c:'#91e9ff',g:'#95aad9',y:'#fff296',f:'#ff9600'})
+    pixel(-4-Math.sin(t*17)*2,-1,5,2,'#5bf2ff')
+    fx.restore()
   }
 }
