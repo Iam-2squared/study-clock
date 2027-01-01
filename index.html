@@ -8,9 +8,17 @@ body{margin:0;background:#413873;color:#fff8e9;text-align:center;--accent:#66518
 body[data-world=modern]{--accent:#235180;--panel:#132849}
 body[data-world=ancient]{--accent:#904530;--panel:#422e33}
 canvas{image-rendering:pixelated}
-#sky{position:fixed;inset:0;width:100%;height:100%}
-main{position:absolute;top:35%;transform:translateY(-50%);width:100%}
-output{display:block;font:300 min(16vw,19vh,160px)/1.1 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 4px 20px #24153338}
+#sky,#life,#alarm{position:fixed;inset:0;width:100%;height:100%}
+#life,#alarm{pointer-events:none}
+#alarm{background:radial-gradient(ellipse,#c2000b3b,#de001778 68%,#ed0012c9);box-shadow:inset 0 0 6vmin #ff2639}
+.danger #rest{display:flex;justify-content:center;align-items:center;gap:.5em;color:white;font-weight:600}
+#rest svg{display:none}
+.danger #rest svg{display:block;width:1.25em;height:1.25em;color:#fff0a8}
+.danger output{text-shadow:0 2px 12px #8d0015}
+main{position:absolute;top:35%;transform:translateY(-50%);width:100%;pointer-events:none}
+main button{pointer-events:auto}
+output{display:block;font:700 min(20vw,22vh,204px)/1.07 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.038em;font-variant-numeric:tabular-nums;text-shadow:0 .025em .04em #14112c59,0 .05em .23em #18152c52}
+output.long{font-size:min(17vw,22vh,204px)}
 nav{display:flex;justify-content:center;gap:16px;margin-top:3vh}
 button{border:1px solid #fff9;border-radius:50%;background:#21183644;color:inherit;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background-color .15s;font:inherit}
 nav button{width:clamp(48px,7vh,66px);aspect-ratio:1}
@@ -26,8 +34,8 @@ button:active{transform:scale(.97)}
 #worlds canvas{display:block;width:100%;height:min(28vw,152px,26vh);object-fit:cover}
 #worlds span{padding:clamp(10px,1.7vh,18px) 0}
 #worlds button:is(:hover,:focus-visible){background:#fff1da;color:#513961}
-#restart{position:fixed;top:max(env(safe-area-inset-top),min(3vh,24px));right:min(5vw,24px);display:flex;gap:7px;border-radius:24px;padding:0 15px;min-height:40px;font:500 14px sans-serif;border-color:#fff6}
-#restart svg{width:17px;height:17px}
+#restart{position:fixed;top:max(env(safe-area-inset-top),min(3vh,24px));right:min(5vw,24px);width:46px;aspect-ratio:1;border-color:#fff6}
+#restart svg{width:21px;height:21px}
 dialog{border:1px solid #fff6;border-radius:20px;width:min(312px,76vw);background:var(--panel);color:inherit;font:15px/1.6 sans-serif;padding:26px 20px;box-shadow:0 8px 40px #14102d55}
 dialog::backdrop{background:#13112a88;backdrop-filter:blur(4px)}
 dialog h2{font-size:20px;margin:0}
@@ -36,13 +44,15 @@ dialog form{display:flex;gap:12px}
 dialog button{border-radius:30px;flex:1;padding:11px 0}
 @media(max-height:450px){
   main{top:38%}
-  #restart{min-height:34px;top:6px;right:8px}
+  #restart{width:40px;top:6px;right:8px}
   nav{margin-top:2vh}
   nav button{width:40px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 <canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="life" aria-hidden="true"></canvas>
+<div id="alarm" hidden role="alert" aria-label="休憩が15分を超えました。敵襲です。"></div>
 <main>
 <section id="worlds" aria-label="世界を選択">
 <button data-era="medieval"><canvas aria-hidden="true"></canvas><span>中世</span></button>
@@ -51,25 +61,29 @@ dialog button{border-radius:30px;flex:1;padding:11px 0}
 </section>
 <section id="timer" hidden>
 <output id="clock" role="timer">00:00:00</output>
-<div id="rest" hidden></div><nav>
+<div id="rest" hidden>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.3 3a2 2 0 0 1 3.4 0L23 19a2 2 0 0 1-1.7 3H2.7A2 2 0 0 1 1 19Z"/><path d="M12 9v5m0 4v.1" stroke="#ad091c" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <span id="breakClock"></span>
+</div><nav>
 <button id="play" aria-label="開始"><svg viewBox="0 0 24 24"><path id="icon" fill="currentColor"/></svg></button>
 <button id="reset" aria-label="時計をリセット" title="時計だけリセット"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
 </nav></section>
 </main>
-<button id="restart" hidden aria-haspopup="dialog">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>最初から
+<button id="restart" hidden aria-label="最初から" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>
 </button>
 <dialog id="confirmRestart" aria-labelledby="question" aria-describedby="warning">
-  <h2 id="question">最初から始めますか？</h2>
-  <p id="warning">町と計測記録を消して、<br>時代選択に戻ります。</p>
+  <h2 id="question">時代選択に戻りますか？</h2>
+  <p id="warning">今の町と計測記録は消えます。</p>
   <form method="dialog">
     <button value="cancel" autofocus>キャンセル</button>
-    <button value="restart" class="primary">最初から</button>
+    <button value="restart" class="primary">消して戻る</button>
   </form>
 </dialog>
 <script>
 const $=id=>document.getElementById(id)
 const choices=document.querySelectorAll('[data-era]')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const emptyState=()=>({era:null,paused:0,debt:0,past:0,elapsed:0,start:0})
 let state=emptyState(),last=''
 function restore(){
@@ -124,66 +138,118 @@ $('reset').onclick=()=>{
   save()
 }
 function tick(){
-  const ms=elapsed(),s=Math.floor(ms/1000)
+  const ms=elapsed(),s=Math.floor(ms/1000),rest=breakTime()
   $('worlds').hidden=!!state.era
   $('timer').hidden=$('restart').hidden=!state.era
   $('clock').value=format(ms)
+  $('clock').classList.toggle('long',s>=360000)
   $('rest').hidden=!state.paused
-  $('rest').textContent='休憩中　'+format(breakTime())
+  $('breakClock').textContent='休憩中　'+format(rest)
   $('play').ariaLabel=state.start?'一時停止':s?'再開':'開始'
   $('icon').setAttribute('d',state.start?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z')
   const wealth=state.past+ms-state.debt-loss()
   const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):Math.floor(Math.sqrt(wealth/15000))
-  const stage=Math.min(3,Math.floor(breakTime()/300000))
-  const frame=stage===3?Math.floor(Date.now()/600)%4:0
-  const key=[state.era,level,stage,frame].join('/')
+  const stage=Math.min(3,Math.floor(rest/300000))
+  $('alarm').hidden=stage!==3
+  document.body.classList.toggle('danger',stage===3)
+  const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
+  const daySecond=Math.floor((state.past+ms)/1000)%1200
+  const key=[state.era,level,stage,frame,daySecond].join('/')
   if(key===last)return
   last=key
   document.body.dataset.world=state.era||'start'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
-  sky.width=Math.round(innerWidth/unit)
-  sky.height=Math.round(innerHeight/unit)
-  draw(sky,state.era,level,stage,frame)
+  const w=Math.round(innerWidth/unit),h=Math.round(innerHeight/unit)
+  if(sky.width!==w||sky.height!==h){
+    sky.width=life.width=w
+    sky.height=life.height=h
+  }
+  draw(sky,state.era,level,stage,frame,daySecond)
+  population=Math.min(9,3+Math.floor(Math.max(level,0)/3))
+  if(!state.era||stage===3)secret=null
+  animate()
 }
-function draw(canvas,era,level=0,stage=0,frame=0){
+// The sun and moon follow opposite arcs over 20 minutes of study.
+function orbit(second,moon){
+  const angle=second*Math.PI/600+.14+(moon?Math.PI:0)
+  const height=Math.sin(angle)
+  // Bow out around the clock while the disk is level with the digits.
+  return {x:.5+Math.cos(angle)*(.16+.56*height),y:.72-.61*height,height}
+}
+function blend(from,to,t){
+  const channel=(color,i)=>parseInt(color.slice(i,i+2),16)
+  return 'rgb('+[1,3,5].map(i=>Math.round(channel(from,i)*(1-t)+channel(to,i)*t)).join(',')+')'
+}
+function draw(canvas,era,level=0,stage=0,frame=0,second=0){
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const modern=era==='modern',ancient=era==='ancient',medieval=era==='medieval'
   let seed=175
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
   function box(x,y,a,b,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),a,b)}
-  const skyColors=!era?['#131236','#2f2767','#6552a3','#a772bb','#ffc4bf']:
+  const dawn=!era?['#131236','#2f2767','#6552a3','#a772bb','#ffc4bf']:
     modern?['#090e34','#19215b','#344898','#518ad8','#8fe8f4']:
     ancient?['#422738','#863f48','#c16144','#ff994e','#ffe599']:
     ['#272657','#584883','#98659a','#ed888e','#ffcb94']
-  const ridges=!era?['#935e9e','#5a4389','#363269']:
+  const noon=ancient?['#286584','#5299ac','#9fcbcd','#ffde98','#ffcd7a']:
+    modern?['#123777','#2564ac','#599edd','#90dcf8','#def5ff']:
+    ['#24528e','#3984b7','#7cc8e4','#b3e4ee','#ffeab5']
+  const midnight=['#060821','#151638','#252458','#42447c','#59609b']
+  const altitude=orbit(second,false).height
+  const day=era?Math.max(0,(altitude-.14)/.86):0
+  const night=era?Math.max(0,-altitude):0
+  const skyColors=dawn.map((c,i)=>blend(c,night?midnight[i]:noon[i],night||day))
+  const hills=!era?['#935e9e','#5a4389','#363269']:
     modern?['#4769ac','#293c7c','#1d2a59']:
     ancient?['#d37346','#945044','#53303a']:['#ae6383','#754977','#433465']
+  const greenery=ancient?['#c69750','#657144','#354935']:modern?['#6b99c3','#456990','#253050']:['#82a7bc','#567e90','#305264']
+  const ridges=hills.map((c,i)=>blend(c,night?['#353866','#27294b','#191b3c'][i]:greenery[i],night||day))
   const ink=modern?'#111937':ancient?'#301e28':'#292449'
   const lit=stage>0?'#876068':modern?'#76e6ff':'#ffcf81'
   const shore=Math.round(h*.835)
   const g=ctx.createLinearGradient(0,0,0,h*.75)
   skyColors.forEach((c,i)=>g.addColorStop(i/4,c))
   box(0,0,w,h,g)
+  ctx.globalAlpha=Math.max(0,1-day*2)
   for(let i=0;i<w*(ancient ? .19 : .62);i++){
     const x=rand()*w,y=rand()*h*.51
     box(x,y,1,1,'#ffefca88')
     if(i%17===0){box(x-1,y,3,1,'#fff2d2');box(x,y-2,1,5,'#fff2d2')}
   }
+  ctx.globalAlpha=1
   function disk(x,y,r,color){
     for(let i=-r;i<=r;i++){
       const d=Math.round(Math.sqrt(r*r-i*i))
       box(x-d,y+i,d*2+1,1,color)
     }
   }
-  const sun=w*(era ? .74 : .5),cy=h*(modern ? .595 : .64)
-  const r=Math.round(h*(ancient ? .083 : modern ? .047 : .062))
-  disk(sun,cy,r+10,'#fff5cf0f')
-  disk(sun,cy,r+5,'#fff5cf1a')
-  disk(sun,cy,r,modern?'#dcfaff':era?'#fff4c0':'#fff0f6')
+  for(const moon of era?[false,true]:[true]){
+    const body=era?orbit(second,moon):{x:.5,y:.64}
+    const x=w*body.x,y=h*body.y
+    const r=Math.round(Math.min(w*.097,h*(moon ? .047 : ancient ? .083 : .062)))
+    if(y-r>shore)continue
+    if(w<1.36*h)ctx.globalAlpha=.48+.52*Math.min(1,Math.abs(body.y-.29)/.2)
+    disk(x,y,r+10,'#fff5cf0f')
+    disk(x,y,r+5,'#fff5cf1a')
+    disk(x,y,r,moon?'#dcfaff':'#fff4c0')
+    if(moon){
+      disk(x-r*.35,y+r*.25,Math.round(r*.23),'#b7ddfa99')
+      disk(x+r*.28,y-r*.4,Math.round(r*.13),'#b7ddfa99')
+    }
+    ctx.globalAlpha=1
+  }
+  ctx.globalAlpha=1-night*.78
   for(let i=0;i<w/24;i++){
     const x=rand()*w,y=h*(.53+rand()*.15)
-    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,modern||!era?'#b1ccff44':'#ffb29977')
+    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
+  }
+  ctx.globalAlpha=1
+  if(era){
+    const shade=ctx.createLinearGradient(0,h*.18,0,h*.5)
+    shade.addColorStop(0,'#13193700')
+    shade.addColorStop(.5,'rgba(19,25,55,'+(.08+.31*day)+')')
+    shade.addColorStop(1,'#13193700')
+    box(0,0,w,shore,shade)
   }
   function pine(x,y,t,c){
     box(x-1,y-t,2,t,c)
@@ -400,6 +466,145 @@ function draw(canvas,era,level=0,stage=0,frame=0){
     pine(i%2?x:w-x,h+5,Math.round(h*.31-x*.52+rand()*20),'#1c1c39')
   }
 }
+// A second canvas keeps the scenery still while the tiny sprites move.
+const life=$('life'),fx=life.getContext('2d')
+let population=3,secret=null,nextFrame
+function pixel(x,y,w,h,color){
+  fx.fillStyle=color
+  fx.fillRect(Math.round(x),Math.round(y),w,h)
+}
+function sprite(rows,x,y,colors){
+  rows.forEach((row,j)=>{
+    for(let i=0;i<row.length;i++)if(colors[row[i]])pixel(x+i,y+j,1,1,colors[row[i]])
+  })
+}
+function walkers(t,shore){
+  const w=life.width,range=Math.round(w*.34)
+  const dark='#19162d',skin='#ffd094'
+  for(let i=0;i<population;i++){
+    const speed=4+i%4
+    const step=(t*speed+(i+.55)*2*range/population)%(range*2)
+    const dir=step<range?1:-1
+    const x=Math.round(w/2-range/2+Math.min(step,range*2-step))
+    const y=shore-3+(i%2)
+    const foot=Math.floor(t*speed)%2
+    const coat=['#ff6f54','#81d9cc','#ffc04d','#ec92b7','#9fa3ff'][i%5]
+    pixel(x-2,y-6,5,6,dark)
+    pixel(x-1,y-7,3,3,skin)
+    pixel(x-2,y-8,4,2,dark)
+    pixel(x+dir,y-6,1,1,dark)
+    pixel(x-1,y-4,3,3,coat)
+    pixel(x-1-foot,y-1,1,2,'#100e21')
+    pixel(x+1,y-1,1,2,'#100e21')
+    if(state.era==='medieval'){
+      pixel(x-2,y-8,5,2,'#b2cbdd')
+      pixel(x-1,y-9,2,1,coat)
+      pixel(x-3*dir,y-4,1,3,coat)
+    }else if(state.era==='modern'){
+      pixel(x-2,y-7,5,1,'#30243b')
+      pixel(x+dir*2,y-3,2,2,'#9f6957')
+    }else{
+      pixel(x+3*dir,y-8,1,9,'#834e31')
+      pixel(x+3*dir,y-9,1,2,'#e5debf')
+      pixel(x-1,y-4,2,1,skin)
+    }
+    if(i===0){
+      const pet=x-dir*10
+      pixel(pet-2,y-2,5,2,'#ffb058')
+      pixel(pet+dir*2-1,y-4,3,3,'#ffe3ac')
+      pixel(pet-3*dir,y-3-foot,1,3,'#ffb058')
+      pixel(pet+dir*2,y-5,1,1,'#fd9350')
+      pixel(pet-2+foot,y,1,1,dark)
+      pixel(pet+2-foot,y,1,1,dark)
+    }
+  }
+}
+const visitors={
+  medieval:['........r...............','.......rr....r.....r.r..','......rrr...rr....rrrr..','.....rrrrr.rrr...rrrwrrr','r...rrrrrrrrrr..rrrrrrrr','.rr..ryyyrrrrrrrrr...yy.','..rrrrrrrryyyyrrr...y..y','.....rr.rr....rr........','....rr.........rr.......'],
+  modern:['......ccccc......','.....cwwcccc.....','....cwwcccccc....','..bbbbbbbbbbbbb..','bbbybbybbybbybbbb','..bbbbbbbbbbbbb..','......yyyyy......'],
+  ancient:['.....b..............','......bb............','......bbb.....b.....','.......bbb...bb.....','.......bbbb.bbb.bbb.','b...bbbbbbbbbbbbybbb','.bbbbbbbbbbbbb......','.....bb..bbb........','..........bbb.......','............bb......']
+}
+function surprise(now,shore){
+  if(!secret)return
+  const {kind,x,y,start}=secret
+  const age=(now-start)/1000,duration=kind==='sky'?6:1.6
+  if(age>=duration){secret=null;return}
+  const u=reduced.matches ? .5 : age/duration
+  if(kind==='sky'){
+    const rows=visitors[state.era]
+    const px=(life.width+28)*u-26,py=life.height*.565+4*Math.sin(u*26)
+    sprite(rows,px,py,{r:'#711f46',w:'#ffffff',c:'#75ecff',y:'#ffda68',b:'#2a2040'})
+    if(state.era==='modern'){
+      for(let i=0;i<10;i++)pixel(px+6-i,py+7+i,5+i*2,1,'#91fff93d')
+    }
+  }else if(kind==='lake'){
+    const px=x+u*26-13,py=y-23*Math.sin(Math.PI*u)
+    sprite(['...yy.','y.yyyb','yyyyyy','y.yyy.','...y..'],px-3,py-3,{y:'#ffc15a',b:'#281638'})
+    for(const side of [-1,1])pixel(x+side*20*u-3,y+2,7,1,'#fff2c7')
+  }else{
+    fx.globalAlpha=Math.min(1,3*(1-u))
+    sprite(['.rr.rr.','rwrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],x-3,Math.min(y,shore-14)-22*u,{r:'#ff487d',w:'#fff6ed'})
+    fx.globalAlpha=1
+  }
+}
+$('sky').onclick=event=>{
+  if(!state.era||!$('alarm').hidden)return
+  const x=event.clientX/innerWidth,y=event.clientY/innerHeight
+  const second=Math.floor((state.past+elapsed())/1000)%1200
+  const tappedSky=[false,true].some(moon=>{
+    const body=orbit(second,moon)
+    return body.y<.72&&Math.hypot((x-body.x)*life.width,(y-body.y)*life.height)<life.height*(moon ? .066 : .09)
+  })
+  const kind=tappedSky?'sky':y>.835?'lake':y>.64?'town':null
+  if(!kind)return
+  secret={kind,x:x*life.width,y:y*life.height,start:performance.now()}
+  animate()
+}
+function fireworks(seconds,hour){
+  const w=life.width,h=life.height
+  const colors=['#ff95ad','#ffdb75','#8bf7ff','#d5a5ff','#baff99']
+  for(let i=0;i<10;i++){
+    const age=reduced.matches?1.33:seconds-i*1.04
+    if(age<0||age>2.65||(reduced.matches&&i>3))continue
+    const x=w*[.18,.81,.35,.67,.5][i%5],y=h*[.30,.27,.13,.17,.11,.18,.37][i%7]
+    const color=colors[(hour+i)%colors.length]
+    if(age<.75){
+      const tip=y+(h*.8-y)*(1-age/.75)**2
+      for(let j=0;j<10;j++)pixel(x,tip+j*2,1,1,color)
+      pixel(x-1,tip,3,3,'#fffbea')
+      continue
+    }
+    const a=age-.75
+    const radius=Math.min(w*.128,h*.115)*(1-Math.exp(-2.8*a))
+    fx.globalAlpha=Math.min(1,(1.9-a)*1.4)
+    for(let j=0;j<40;j++){
+      const angle=j*Math.PI/20+i
+      const d=radius*(j%2 ? .62 : 1)
+      const dx=Math.cos(angle)*d,dy=Math.sin(angle)*d
+      const fall=radius*a*a*.16
+      pixel(x+dx*.9,y+dy*.9+fall,1,1,color)
+      pixel(x+dx,y+dy+fall,2,2,j%3?color:'#fffdeb')
+    }
+  }
+  fx.globalAlpha=1
+}
+function animate(){
+  clearTimeout(nextFrame)
+  const w=life.width,h=life.height
+  fx.clearRect(0,0,w,h)
+  if(!state.era||document.hidden||!$('alarm').hidden)return
+  const shore=Math.round(h*.835)
+  const now=performance.now()
+  walkers(reduced.matches?0:now/1000,shore)
+  surprise(now,shore)
+  // The stopwatch excludes all breaks and survives reloads, including during the show.
+  const seconds=elapsed()/1000
+  const celebrating=state.start&&seconds>=3600&&seconds%3600<12
+  if(celebrating)fireworks(seconds%3600,Math.floor(seconds/3600))
+  const fast=(celebrating||secret)&&!reduced.matches
+  nextFrame=setTimeout(animate,fast?40:150)
+}
+document.addEventListener('visibilitychange',()=>{tick();animate()})
 // Show a crop of the actual starting landscape on each selection button.
 const preview=document.createElement('canvas')
 preview.width=210
