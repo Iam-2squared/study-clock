@@ -156,6 +156,8 @@ body.winner{--accent:#a15717}
 </dialog>
 <script src="worlds.js"></script>
 <script src="events.js"></script>
+<script src="closeup.js"></script>
+<script src="horizon.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 // Each empty slot stays locked until it is given an era and its own landscape.
@@ -554,13 +556,18 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   if(activity)scene.activity=activity
   const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
   if(era==='sky'){
+    hinterland(tools,skyColors[2])
     highCity(tools)
+    summitLine(tools)
     skyKingdom(tools,night,level)
+    nearBank(tools)
     return
   }
   const offset=Math.round(lift*h*.65)
   if(lift)drawOrbit(tools,lift)
+  if(era)hinterland(tools,skyColors[2])
   if(era)highCity(tools)
+  if(era)summitLine(tools)
   ctx.save()
   ctx.translate(0,offset)
   if(realm){
@@ -742,6 +749,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     if(lift>.08)orbitalCity(tools,lift)
     elevator(tools,lift)
   }
+  if(era)nearBank(tools)
 }
 // A second canvas keeps the scenery still while the tiny sprites move.
 const life=$('life'),fx=life.getContext('2d')
@@ -887,9 +895,11 @@ function animate(){
     if(body.y<=.42&&scene.progress<.31)portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
   }
   let fast=false
+  if(state.era&&scene.stage===3)bankLife(t)
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
     constructionLife(t,now)
+    transit(t)
     lanterns(t,scene.hours)
     const p=scene.progress
     if(state.era==='sky'){
@@ -907,6 +917,7 @@ function animate(){
         walkers(t,base+1,Math.round(span*1.65))
       }
     }
+    bankLife(t)
     surprise(now,shore)
     const seconds=elapsed()/1000
     if(p>=.06||secret?.kind==='sky')flyby(t,(state.past+elapsed())/1000)
