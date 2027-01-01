@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Study Clock</title>
 <style>
-body{margin:0;background:#413873;color:#fff8e9;text-align:center;--accent:#665184;--panel:#352d53}
+body{overflow:hidden;margin:0;background:#413873;color:#fff8e9;text-align:center;--accent:#665184;--panel:#352d53}
 body[data-world=modern]{--accent:#235180;--panel:#132849}
 body[data-world=ancient]{--accent:#904530;--panel:#422e33}
 canvas{image-rendering:pixelated}
@@ -83,57 +83,83 @@ dialog button{border-radius:30px;flex:1;padding:11px 0}
   nav button{width:40px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+#cards span{font:700 min(8.7vw,calc(var(--size)*.105))/1.1 Arial,sans-serif;letter-spacing:.005em;white-space:nowrap}
+#cards button[data-era]{background:var(--tile,#352d53)}
+#win{font-family:Arial,sans-serif;text-shadow:0 2px 12px #190e46;margin-bottom:2vh}
+#win h1{margin:0;font-size:min(9.6vw,10vh,94px);letter-spacing:-.05em;color:#ffebb1}
+#win p{font-size:min(4.6vw,3.6vh,32px);font-weight:bold;margin:1vh auto 0;line-height:1.25;max-width:90vw}
+#win svg{width:min(18vw,12vh);height:auto;filter:drop-shadow(0 4px 5px #47194766)}
+body.winner #clock{font-size:min(12vw,12vh,110px)}
+body.winner main{top:38%}
+body.winner{--accent:#a15717}
+#trophy{background:#ffe49b;color:#773a27;border-color:#fff}
+@media(max-height:460px){#win svg{display:none}}
 </style>
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="life" aria-hidden="true"></canvas>
-<div id="alarm" hidden role="alert" aria-label="休憩が15分を超えました。敵襲です。"></div>
+<div id="alarm" hidden role="alert" aria-label="Danger! A raid has begun after 15 minutes on break."></div>
 <main>
-<section id="worlds" aria-label="時代を選択">
-<button id="prev" class="arrow" aria-label="前の時代"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
+<section id="worlds" aria-label="Choose a world">
+<button id="prev" class="arrow" aria-label="Previous world"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
 <div id="cards"></div>
 <template id="lock"><svg viewBox="0 0 24 24" aria-hidden="true">
 <path fill-rule="evenodd" d="M6 10V7a6 6 0 0 1 12 0v3h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm3 0h6V7a3 3 0 0 0-6 0Zm2 7.3V20h2v-2.7a2 2 0 1 0-2 0Z"/></svg></template>
-<div id="positions" aria-label="時代の一覧"></div>
-<button id="next" class="arrow" aria-label="次の時代"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
+<div id="positions" aria-label="All worlds"></div>
+<button id="next" class="arrow" aria-label="Next world"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
 </section>
 <section id="timer" hidden>
+<div id="win" role="status" hidden>
+<svg viewBox="0 0 64 38" aria-hidden="true">
+<path d="M8 10l14 9L32 3l10 16 14-9-5 24H13Z" fill="#ffb73f" stroke="#fff3b1" stroke-width="2"/>
+<path d="M13 29h38v5H13z" fill="#ffe679"/><path d="M32 14l5 7-5 6-5-6Z" fill="#ff5674"/>
+<g fill="#fff5bf"><circle cx="8" cy="9" r="3"/><circle cx="56" cy="9" r="3"/><circle cx="32" cy="4" r="3"/></g>
+</svg>
+<h1>Congratulations!</h1>
+<p id="praise"></p>
+</div>
 <output id="clock" role="timer">00:00:00</output>
 <div id="rest" hidden>
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.3 3a2 2 0 0 1 3.4 0L23 19a2 2 0 0 1-1.7 3H2.7A2 2 0 0 1 1 19Z"/><path d="M12 9v5m0 4v.1" stroke="#ad091c" stroke-width="2.4" stroke-linecap="round"/></svg>
   <span id="breakClock"></span>
 </div><nav>
-<button id="play" aria-label="開始"><svg viewBox="0 0 24 24"><path id="icon" fill="currentColor"/></svg></button>
-<button id="reset" aria-label="時計をリセット" title="時計だけリセット"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button id="trophy" hidden aria-label="Replay celebration"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14v2h4v3q0 6-7 6l-3 2v3h5v3H6v-3h5v-3l-3-2Q1 14 1 8V5h4zm0 4H3q0 5 4 5zm14 0-2 5q4 0 4-5z"/></svg></button>
+<button id="play" aria-label="Start"><svg viewBox="0 0 24 24"><path id="icon" fill="currentColor"/></svg></button>
+<button id="reset" aria-label="Reset timer" title="Reset timer only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
 </nav></section>
 </main>
-<button id="restart" hidden aria-label="最初から" aria-haspopup="dialog">
+<button id="restart" hidden aria-label="Start over" aria-haspopup="dialog">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg>
 </button>
 <dialog id="confirmRestart" aria-labelledby="question" aria-describedby="warning">
-  <h2 id="question">時代選択に戻りますか？</h2>
-  <p id="warning">今の町と計測記録は消えます。</p>
+  <h2 id="question">Return to world selection?</h2>
+  <p id="warning">This will erase your world and study time.</p>
   <form method="dialog">
-    <button value="cancel" autofocus>キャンセル</button>
-    <button value="restart" class="primary">消して戻る</button>
+    <button value="cancel" autofocus>Cancel</button>
+    <button value="restart" class="primary">Erase world</button>
   </form>
 </dialog>
+<script src="worlds.js"></script>
+<script src="events.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 // Each empty slot stays locked until it is given an era and its own landscape.
 const eras=[
-  {id:'ancient',name:'原始時代'},
-  {id:'medieval',name:'中世'},
-  {id:'modern',name:'近代'},
-  ...Array(10).fill(null)
+  {id:'ancient',name:'Stone Age'},
+  {id:'medieval',name:'Medieval'},
+  {id:'modern',name:'Modern'},
+  ...Object.entries(realms).map(([id,realm])=>({id,name:realm.name}))
 ]
 let selected=eras.findIndex(era=>era?.id==='medieval')
 const choices=eras.map((era,index)=>{
   const card=document.createElement('button')
   const dot=document.createElement('button')
-  const name=era?.name||'未公開の時代'
+  const name=era?.name||'Locked world'
   card.append(document.createElement('canvas'))
   if(era){
     card.dataset.era=era.id
+    const palette=realms[era.id]
+    if(palette)card.style.setProperty('--tile',palette.ink)
     const caption=document.createElement('span')
     caption.textContent=name
     card.append(caption)
@@ -143,7 +169,7 @@ const choices=eras.map((era,index)=>{
     card.style.setProperty('--tint',(index-3)*32+'deg')
     card.append($('lock').content.cloneNode(true))
   }
-  dot.ariaLabel=name+'を表示（'+(index+1)+'／'+eras.length+'）'
+  dot.ariaLabel='Show '+name+' ('+(index+1)+' of '+eras.length+')'
   dot.onclick=()=>browse(index-selected)
   dot.tabIndex=-1
   card.onclick=()=>{
@@ -160,16 +186,25 @@ const choices=eras.map((era,index)=>{
   return card
 })
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const emptyState=()=>({era:null,paused:0,debt:0,past:0,elapsed:0,start:0})
+const HOUR=3600000,MAX=20*HOUR
+let finale=null
+let scene={progress:0,second:0,world:null}
+const emptyState=()=>({won:false,era:null,paused:0,debt:0,past:0,elapsed:0,start:0})
 let state=emptyState(),last=''
 function restore(){
   try{state={...emptyState(),...JSON.parse(localStorage.getItem('studyTown'))}}catch{}
+  if(state.era){
+    selected=eras.findIndex(e=>e?.id===state.era)
+    if(selected<0){selected=1;state=emptyState()}
+    positionCards()
+  }
   if($('confirmRestart').open)$('confirmRestart').close('cancel')
   tick()
 }
 function elapsed(){return state.elapsed+(state.start?Math.max(0,Date.now()-state.start):0)}
+function persist(){try{localStorage.studyTown=JSON.stringify(state)}catch{}}
 function save(){
-  try{localStorage.studyTown=JSON.stringify(state)}catch{}
+  persist()
   tick()
 }
 function positionCards(){
@@ -191,7 +226,7 @@ function positionCards(){
     card.tabIndex=active?0:-1
     card.setAttribute('aria-current',active)
     card.setAttribute('aria-disabled',active&&!era)
-    card.ariaLabel=active?(era?era.name+'で計測を開始':'未公開の時代、ロック中'):(era?.name||'未公開の時代')+'を表示'
+    card.ariaLabel=active?(era?'Start in '+era.name:'World locked'):'Show '+(era?.name||'Locked world')
     $('positions').children[index].setAttribute('aria-current',active)
   })
 }
@@ -245,6 +280,10 @@ function loss(){
   const minutes=breakTime()/60000
   return Math.max(0,minutes-5)*30000+Math.floor(minutes/15)*300000
 }
+function damage(){
+  const repair=state.start?Math.max(0,Date.now()-state.start):0
+  return Math.max(0,state.debt-repair)
+}
 function settle(){
   state.debt=Math.min(state.past+state.elapsed+135000,state.debt+loss())
   state.paused=0
@@ -254,27 +293,73 @@ function format(ms){
   return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 $('play').onclick=()=>{
-  if(state.start){state.elapsed=elapsed();state.start=0;state.paused=Date.now()}
+  if(state.start){state.debt=damage();state.elapsed=elapsed();state.start=0;state.paused=Date.now()}
   else {settle();state.start=Date.now()}
   save()
 }
 $('reset').onclick=()=>{
+  state.debt=damage()
   settle()
   state.past+=elapsed()
   state.elapsed=state.start=0
   save()
 }
+function celebrate(){
+  finale=performance.now()
+  $('praise').textContent='20 hours of focus. '+achievements[state.era]
+  $('win').hidden=false
+  document.body.classList.add('winner')
+  $('trophy').ariaLabel='Close celebration'
+  $('trophy').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>'
+  last=''
+}
+const cup=$('trophy').innerHTML
+function closeShow(){
+  finale=null
+  $('win').hidden=true
+  document.body.classList.remove('winner')
+  $('trophy').ariaLabel='Replay celebration'
+  $('trophy').innerHTML=cup
+  last=''
+}
+$('trophy').onclick=()=>{
+  if(finale===null)celebrate()
+  else closeShow()
+  tick()
+}
 function tick(){
-  const ms=elapsed(),s=Math.floor(ms/1000),rest=breakTime()
+  let ms=elapsed()
+  // Study time earns the finish regardless of any damage from earlier breaks.
+  if(state.era&&!state.won&&state.past+ms>=MAX){
+    state.won=true
+    state.start=state.paused=state.debt=0
+    state.past=0
+    state.elapsed=ms=MAX
+    state.pendingShow=true
+    persist()
+  }
+  if(state.won&&state.pendingShow&&!document.hidden){
+    state.pendingShow=false
+    persist()
+    celebrate()
+  }
+  if(finale!==null&&(!state.won||performance.now()-finale>=30000))closeShow()
+  $('trophy').hidden=!state.won||!!state.start||!!state.paused
+  $('play').hidden=finale!==null||!!(state.won&&ms>=MAX)
+  $('reset').hidden=finale!==null
+  const s=Math.floor(ms/1000),rest=breakTime()
   $('worlds').hidden=!!state.era
   $('timer').hidden=$('restart').hidden=!state.era
-  $('clock').value=format(ms)
+  const text=format(ms)
+  if($('clock').value!==text)$('clock').value=text
   $('clock').classList.toggle('long',s>=360000)
   $('rest').hidden=!state.paused
-  $('breakClock').textContent='休憩中　'+format(rest)
-  $('play').ariaLabel=state.start?'一時停止':s?'再開':'開始'
+  $('breakClock').textContent='Break  '+format(rest)
+  $('play').ariaLabel=state.start?'Pause':s?'Resume':'Start'
   $('icon').setAttribute('d',state.start?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z')
-  const wealth=state.past+ms-state.debt-loss()
+  const total=Math.min(MAX,state.past+ms)
+  const wealth=total-(damage()+loss())*Math.min(1,(MAX-total)/HOUR)
+  const progress=Math.max(0,wealth)/MAX
   const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):Math.floor(Math.sqrt(wealth/15000))
   const stage=Math.min(3,Math.floor(rest/300000))
   $('alarm').hidden=stage!==3
@@ -282,7 +367,8 @@ function tick(){
   const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
   const daySecond=Math.floor((state.past+ms)/1000)%1200
   const world=state.era||eras[selected]?.id
-  const key=[world,!!state.era,level,stage,frame,daySecond].join('/')
+  scene={progress,second:daySecond,world,stage}
+  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,Math.floor(progress*72000)].join('/')
   if(key===last)return
   last=key
   document.body.dataset.world=world||'locked'
@@ -293,29 +379,31 @@ function tick(){
     sky.width=life.width=w
     sky.height=life.height=h
   }
-  draw(sky,world,level,stage,frame,daySecond)
+  draw(sky,world,level,stage,frame,daySecond,progress)
   population=Math.min(9,3+Math.floor(Math.max(level,0)/3))
-  if(!state.era||stage===3)secret=null
+  if(!state.era||stage===3){secret=null;starTaps=0}
   animate()
 }
 // The sun and moon follow opposite arcs over 20 minutes of study.
-function orbit(second,moon){
-  const angle=second*Math.PI/600+.14+(moon?Math.PI:0)
+function orbit(second,moon,lift=0){
+  const angle=second*Math.PI/600+.26+(moon?Math.PI:0)
   const height=Math.sin(angle)
   // Bow out around the clock while the disk is level with the digits.
-  return {x:.5+Math.cos(angle)*(.16+.56*height),y:.72-.61*height,height}
+  const x=.5+Math.cos(angle)*(.16+.56*height)
+  return {x:x*(1-lift*.36),y:.72-.61*height,height}
 }
 function blend(from,to,t){
   const channel=(color,i)=>parseInt(color.slice(i,i+2),16)
-  return 'rgb('+[1,3,5].map(i=>Math.round(channel(from,i)*(1-t)+channel(to,i)*t)).join(',')+')'
+  return '#'+[1,3,5].map(i=>Math.round(channel(from,i)*(1-t)+channel(to,i)*t).toString(16).padStart(2,'0')).join('')
 }
-function draw(canvas,era,level=0,stage=0,frame=0,second=0){
+function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
+  const realm=realms[era],lift=era==='modern'?ascent(progress):0
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const modern=era==='modern',ancient=era==='ancient',medieval=era==='medieval'
   let seed=175
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
   function box(x,y,a,b,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),a,b)}
-  const dawn=!era?['#131236','#2f2767','#6552a3','#a772bb','#ffc4bf']:
+  const dawn=realm?realm.sky:!era?['#131236','#2f2767','#6552a3','#a772bb','#ffc4bf']:
     modern?['#090e34','#19215b','#344898','#518ad8','#8fe8f4']:
     ancient?['#422738','#863f48','#c16144','#ff994e','#ffe599']:
     ['#272657','#584883','#98659a','#ed888e','#ffcb94']
@@ -324,21 +412,23 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
     ['#24528e','#3984b7','#7cc8e4','#b3e4ee','#ffeab5']
   const midnight=['#060821','#151638','#252458','#42447c','#59609b']
   const altitude=orbit(second,false).height
-  const day=era?Math.max(0,(altitude-.14)/.86):0
+  const day=era?Math.max(0,(altitude-.26)/.74):0
   const night=era?Math.max(0,-altitude):0
-  const skyColors=dawn.map((c,i)=>blend(c,night?midnight[i]:noon[i],night||day))
+  const skyColors=dawn.map((c,i)=>blend(c,night?midnight[i]:noon[i],(night||day)*(realm?.mix??1)))
+  const cosmos=['#06051a','#141435','#1f204f','#3b3780','#7563af']
+  if(lift>0)skyColors.forEach((color,i)=>skyColors[i]=blend(color,cosmos[i],Math.min(1,lift*2)))
   const hills=!era?['#935e9e','#5a4389','#363269']:
     modern?['#4769ac','#293c7c','#1d2a59']:
     ancient?['#d37346','#945044','#53303a']:['#ae6383','#754977','#433465']
   const greenery=ancient?['#c69750','#657144','#354935']:modern?['#6b99c3','#456990','#253050']:['#82a7bc','#567e90','#305264']
   const ridges=hills.map((c,i)=>blend(c,night?['#353866','#27294b','#191b3c'][i]:greenery[i],night||day))
-  const ink=modern?'#111937':ancient?'#301e28':'#292449'
-  const lit=stage>0?'#876068':modern?'#76e6ff':'#ffcf81'
+  const ink=realm?realm.ink:modern?'#111937':ancient?'#301e28':'#292449'
+  const lit=stage>0?'#876068':realm?realm.light:modern?'#76e6ff':'#ffcf81'
   const shore=Math.round(h*.835)
   const g=ctx.createLinearGradient(0,0,0,h*.75)
   skyColors.forEach((c,i)=>g.addColorStop(i/4,c))
   box(0,0,w,h,g)
-  ctx.globalAlpha=Math.max(0,1-day*2)
+  ctx.globalAlpha=Math.max(lift,realm?.stars||0,1-day*2)
   for(let i=0;i<w*(ancient ? .19 : .62);i++){
     const x=rand()*w,y=rand()*h*.51
     box(x,y,1,1,'#ffefca88')
@@ -352,10 +442,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
     }
   }
   for(const moon of era?[false,true]:[true]){
-    const body=era?orbit(second,moon):{x:.5,y:.64}
+    const body=orbit(second,moon,lift)
     const x=w*body.x,y=h*body.y
-    const r=Math.round(Math.min(w*.097,h*(moon ? .047 : ancient ? .083 : .062)))
-    if(y-r>shore)continue
+    const r=bodyRadius(w,h,moon,era)
+    if(y-r>shore||body.y>.74)continue
     if(w<1.36*h)ctx.globalAlpha=.48+.52*Math.min(1,Math.abs(body.y-.29)/.2)
     disk(x,y,r+10,'#fff5cf0f')
     disk(x,y,r+5,'#fff5cf1a')
@@ -364,9 +454,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
       disk(x-r*.35,y+r*.25,Math.round(r*.23),'#b7ddfa99')
       disk(x+r*.28,y-r*.4,Math.round(r*.13),'#b7ddfa99')
     }
+    if(canvas!==$('sky'))portrait(ctx,x,y,r,moon,0,false,false)
     ctx.globalAlpha=1
   }
-  ctx.globalAlpha=1-night*.78
+  ctx.globalAlpha=(1-night*.78)*(1-lift)
   for(let i=0;i<w/24;i++){
     const x=rand()*w,y=h*(.53+rand()*.15)
     for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
@@ -441,7 +532,14 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
     for(let j=0;j<9;j++)disk(x-j*j*.37,y-4-j*2,3+j,'#6a354364')
     for(let j=0;j<12;j++)box(x-8+rand()*16,y-rand()*14,1,2,'#ffcd6e')
   }
-  if(modern){
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm}
+  const offset=Math.round(lift*h*.65)
+  if(lift)drawOrbit(tools,lift)
+  ctx.save()
+  ctx.translate(0,offset)
+  if(realm){
+    landscape(tools)
+  }else if(modern){
     skyline(0)
     skyline(1)
     bridge()
@@ -460,6 +558,8 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
       }
     }
   }
+  if(medieval&&progress>.04)fortress(tools)
+  if(ancient&&progress>.025)stoneCircle(tools)
   if(medieval||ancient){
     for(let i=0;i<5;i++){
       const x=w*.675+i*7,y=h*.605-Math.abs(i-2)*3-i%2*3
@@ -515,6 +615,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
     box(x-2,y-7,5,6,'#a25c59')
   }
   function building(x,y,f,i){
+    if(realm){dwelling(tools,x,y,f,i);return}
     const top=y-f*10-5
     if(ancient){
       const height=16+f*5
@@ -557,12 +658,14 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
       }
     }
   }
+  if(realm)landmark(tools)
   const n=Math.floor(w/26)
   for(let i=0;i<n;i++){
     const x=Math.round(w/2)+(i%2?1:-1)*Math.ceil(i/2)*26
     if(!era)pine(x,shore,12+(i*17)%23,ink)
     else if((i<3&&i>=level+3)||(stage>=2&&i%4===1&&i<level+4))ruins(x,shore-3)
-    else if(i<level+3)building(x,shore-3,Math.min(6,1+(i%3===0?1:0)+Math.floor((level+2-i)/n)),i)
+    else if(i<level+3)building(x,shore-3,Math.min(6,1+(i%3===0?1:0)+Math.floor(progress*(2.5+i*7%5*.5)+(i%5)*.2)),i)
+    else if(realm)garden(tools,x,shore,i)
     else if(ancient)palm(x,shore,26+i%13,ink)
     else if(!modern)pine(x,shore,24+i%13,ink)
   }
@@ -582,21 +685,24 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0){
     if(!ancient&&era&&i%36===0){box(i,shore-12,1,8,ink);box(i-1,shore-13,3,3,lit)}
     if(!ancient&&era)box(i,shore-2,2,1,lit)
   }
-  for(let i=0;i<h-shore;i++){
-    ctx.drawImage(canvas,0,shore-1-i,w,1,Math.round(rand()*5-2),shore+i,w,1)
-    box(0,shore+i,w,1,modern?'#0f245f77':ancient?'#5e253977':'#34295799')
+  for(let i=0;i<h-shore-offset;i++){
+    ctx.drawImage(canvas,0,shore+offset-1-i,w,1,Math.round(rand()*5-2),shore+i,w,1)
+    box(0,shore+i,w,1,realm?realm.water:modern?'#0f245f77':ancient?'#5e253977':'#34295799')
     for(let j=0;j<w/24;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
-  if(ancient){
+  if(realm)foreground(tools)
+  else if(ancient){
     for(const x of [6,w-10])palm(x,h+5,Math.round(h*.31),'#201724')
   }else if(!modern)for(let i=0;i<16;i++){
     const x=rand()*w*.14
     pine(i%2?x:w-x,h+5,Math.round(h*.31-x*.52+rand()*20),'#1c1c39')
   }
+  ctx.restore()
+  if(modern&&progress>.05)elevator(tools,lift)
 }
 // A second canvas keeps the scenery still while the tiny sprites move.
 const life=$('life'),fx=life.getContext('2d')
-let population=3,secret=null,nextFrame
+let population=3,secret=null,nextFrame,starTaps=0,lastTap=-Infinity
 function pixel(x,y,w,h,color){
   fx.fillStyle=color
   fx.fillRect(Math.round(x),Math.round(y),w,h)
@@ -624,13 +730,27 @@ function walkers(t,shore){
     pixel(x-1,y-4,3,3,coat)
     pixel(x-1-foot,y-1,1,2,'#100e21')
     pixel(x+1,y-1,1,2,'#100e21')
-    if(state.era==='medieval'){
+    if(state.era==='mars'||state.era==='atlantis'||(state.era==='modern'&&scene.progress>.4)){
+      pixel(x-3,y-10,7,7,'#f0eaff')
+      pixel(x-2,y-9,5,4,'#243358')
+      pixel(x,y-8,2,1,'#90fdff')
+      pixel(x-2,y-4,5,3,'#d9effa')
+    }else if(state.era==='medieval'){
       pixel(x-2,y-8,5,2,'#b2cbdd')
       pixel(x-1,y-9,2,1,coat)
       pixel(x-3*dir,y-4,1,3,coat)
     }else if(state.era==='modern'){
       pixel(x-2,y-7,5,1,'#30243b')
       pixel(x+dir*2,y-3,2,2,'#9f6957')
+    }else if(state.era==='inferno'){
+      pixel(x-2,y-10,1,4,'#ff4521')
+      pixel(x+2,y-10,1,4,'#ff4521')
+      pixel(x-2,y-6,5,2,'#ff7952')
+    }else if(state.era==='dragon'||state.era==='grove'||state.era==='sky'){
+      for(let j=0;j<4;j++)pixel(x-j,y-11+j,1+j*2,1,coat)
+    }else if(state.era==='frost'){
+      pixel(x-2,y-9,5,3,coat)
+      pixel(x,y-10,2,1,'white')
     }else{
       pixel(x+3*dir,y-8,1,9,'#834e31')
       pixel(x+3*dir,y-9,1,2,'#e5debf')
@@ -647,25 +767,18 @@ function walkers(t,shore){
     }
   }
 }
-const visitors={
-  medieval:['........r...............','.......rr....r.....r.r..','......rrr...rr....rrrr..','.....rrrrr.rrr...rrrwrrr','r...rrrrrrrrrr..rrrrrrrr','.rr..ryyyrrrrrrrrr...yy.','..rrrrrrrryyyyrrr...y..y','.....rr.rr....rr........','....rr.........rr.......'],
-  modern:['......ccccc......','.....cwwcccc.....','....cwwcccccc....','..bbbbbbbbbbbbb..','bbbybbybbybbybbbb','..bbbbbbbbbbbbb..','......yyyyy......'],
-  ancient:['.....b..............','......bb............','......bbb.....b.....','.......bbb...bb.....','.......bbbb.bbb.bbb.','b...bbbbbbbbbbbbybbb','.bbbbbbbbbbbbb......','.....bb..bbb........','..........bbb.......','............bb......']
-}
 function surprise(now,shore){
   if(!secret)return
   const {kind,x,y,start}=secret
-  const age=(now-start)/1000,duration=kind==='sky'?6:1.6
+  const age=(now-start)/1000,duration=kind==='sky'?7:1.6
   if(age>=duration){secret=null;return}
   const u=reduced.matches ? .5 : age/duration
   if(kind==='sky'){
-    const rows=visitors[state.era]
-    const px=(life.width+28)*u-26,py=life.height*.565+4*Math.sin(u*26)
-    sprite(rows,px,py,{r:'#711f46',w:'#ffffff',c:'#75ecff',y:'#ffda68',b:'#2a2040'})
-    if(state.era==='modern'){
-      for(let i=0;i<10;i++)pixel(px+6-i,py+7+i,5+i*2,1,'#91fff93d')
-    }
-  }else if(kind==='lake'){
+    if(secret.party)fireworks(age,3)
+    return
+  }
+  if(kind==='star'){shootingStar(x,y,u);return}
+  if(kind==='lake'){
     const px=x+u*26-13,py=y-23*Math.sin(Math.PI*u)
     sprite(['...yy.','y.yyyb','yyyyyy','y.yyy.','...y..'],px-3,py-3,{y:'#ffc15a',b:'#281638'})
     for(const side of [-1,1])pixel(x+side*20*u-3,y+2,7,1,'#fff2c7')
@@ -680,12 +793,14 @@ $('sky').onclick=event=>{
   const x=event.clientX/innerWidth,y=event.clientY/innerHeight
   const second=Math.floor((state.past+elapsed())/1000)%1200
   const tappedSky=[false,true].some(moon=>{
-    const body=orbit(second,moon)
+    const body=orbit(second,moon,state.era==='modern'?ascent(scene.progress):0)
     return body.y<.72&&Math.hypot((x-body.x)*life.width,(y-body.y)*life.height)<life.height*(moon ? .066 : .09)
   })
-  const kind=tappedSky?'sky':y>.835?'lake':y>.64?'town':null
-  if(!kind)return
-  secret={kind,x:x*life.width,y:y*life.height,start:performance.now()}
+  const kind=tappedSky?'sky':y>.835?'lake':y>.64?'town':'star'
+  const start=performance.now()
+  starTaps=tappedSky?(start-lastTap<850?starTaps+1:1):0
+  lastTap=start
+  secret={kind,x:x*life.width,y:y*life.height,start,party:starTaps>=3}
   animate()
 }
 function fireworks(seconds,hour){
@@ -720,17 +835,31 @@ function animate(){
   clearTimeout(nextFrame)
   const w=life.width,h=life.height
   fx.clearRect(0,0,w,h)
-  if(!state.era||document.hidden||!$('alarm').hidden)return
+  if(document.hidden)return
   const shore=Math.round(h*.835)
-  const now=performance.now()
-  walkers(reduced.matches?0:now/1000,shore)
-  surprise(now,shore)
-  // The stopwatch excludes all breaks and survives reloads, including during the show.
-  const seconds=elapsed()/1000
-  const celebrating=state.start&&seconds>=3600&&seconds%3600<12
-  if(celebrating)fireworks(seconds%3600,Math.floor(seconds/3600))
-  const fast=(celebrating||secret)&&!reduced.matches
-  nextFrame=setTimeout(animate,fast?40:150)
+  const now=performance.now(),t=reduced.matches?0:now/1000
+  const lift=state.era==='modern'?ascent(scene.progress):0
+  for(const moon of [false,true]){
+    const body=orbit(scene.second,moon,lift)
+    portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
+  }
+  let fast=false
+  if(state.era&&$('alarm').hidden){
+    atmosphere(t)
+    walkers(t,shore+Math.round(lift*h*.65))
+    surprise(now,shore)
+    const seconds=elapsed()/1000
+    flyby(t,(state.past+elapsed())/1000)
+    const celebrating=state.start&&seconds>=3600&&seconds%3600<12
+    if(celebrating)fireworks(seconds%3600,Math.floor(seconds/3600))
+    if(finale!==null){
+      const time=(now-finale)/1000
+      confetti(reduced.matches?0:time)
+      for(let j=0;j<3;j++)fireworks((time+j*3)%10,20+j)
+    }
+    fast=celebrating||secret||finale!==null
+  }
+  nextFrame=setTimeout(animate,reduced.matches?500:fast?40:85)
 }
 document.addEventListener('visibilitychange',()=>{tick();animate()})
 // Show a crop of the actual starting landscape on each selection button.
