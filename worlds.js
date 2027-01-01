@@ -79,7 +79,7 @@ function spire(a,x,y,r,size,roof,wall){
 function fortress(a){
   const {w,h,box,shore,progress:p,ink,lit,stage}=a
   const x=Math.round(w*.28),y=shore-8
-  const size=Math.floor(h*(.065+p*(w<h ? .225 : .285)))
+  const size=Math.floor(h*(.065+p*(w<h ? .225 : .245)))
   const width=Math.round(Math.min(w*.26,29+p*104))
   const towers=1+Math.floor(p*6)
   const wall='#71629a',roof=stage>1?'#572b52':'#ec7064'
@@ -231,7 +231,7 @@ function sweet(a,x,y,r,c){
 function landscape(a){
   const {w,h,box,disk,ink,lit,rand,shore:y,era,progress:p,realm}=a
   const x=Math.round(w*.25),c=Math.round(w*.5),n=1+Math.floor(p*8)
-  const highlight=realm.sky[4],dark=realm.sky[1]
+  const dark=realm.sky[1]
   if(era==='frost'||era==='atlantis'){
     for(let j=0;j<w;j++){
       const top=h*(.55+.048*Math.sin(j/24)+.04*Math.sin(j/43))
@@ -340,13 +340,6 @@ function landscape(a){
       peak(a,j,y-39,17,18+j%23,'#d6f8ff','#fff')
     }
     for(let j=-2;j<=2;j++)jewel(a,x+j*11,y-38,46-8*Math.abs(j)+Math.round(p*22),'#3f65bc')
-  }
-  // More structures appear in the distance throughout the twenty-hour build.
-  for(let i=0;i<Math.floor(p*32);i++){
-    const u=Math.round((.1+i*.618)%1*w),z=y-23-(i*13%19)
-    box(u-3,z,7,y-z,ink)
-    box(u-2,z+3,2,3,lit)
-    box(u-3,z,7,1,highlight)
   }
 }
 function dwelling(a,x,y,f,i){
@@ -468,4 +461,142 @@ function landmark(a){
       a.disk(x+8*j,base-14,3,'#8ce68f')
     }
   }
+}
+
+// Two independent rows on the far bank. Each plot keeps its position as it grows.
+function districts(a){
+  const {era,w,h,shore,progress:p,box,ink,lit,ctx}=a
+  if(!era||p<.045)return
+  const wall={
+    ancient:'#af6044',medieval:'#956386',modern:'#465caa',dragon:'#734796',
+    egypt:'#d39157',inferno:'#9e2445',atlantis:'#198ba4',mars:'#995576',
+    sakura:'#b44860',grove:'#45936b',candy:'#d56294',frost:'#4579be'
+  }[era]
+  const trim=blend(wall,lit,.6)
+  for(let row=0;row<2;row++){
+    const step=row?23:17,slots=Math.ceil(w/step)
+    const base=shore-(row?14:31)
+    const shade=blend(ink,wall,row ? .32:.65)
+    ctx.save()
+    ctx.globalAlpha=row ? .96:.75
+    for(let i=0;i<slots;i++){
+      const x=Math.round((i+.5)*w/slots)
+      const start=.045+row*.06+((i*13+7*row)%23)/23*(row ? .69:.54)
+      if(p<start)continue
+      const age=clamp((p-start)/(.98-start)),r=row?8:5
+      // Keep valleys between neighborhoods so the landmarks stay in view.
+      const valley=.74+.26*Math.cos(x/w*Math.PI*6)
+      const size=Math.round(9+valley*(Math.min(h*.16,62)*(1-Math.exp(-4*age))*(.45+(i*7%13)/16)+age*17))
+      const y=base-size
+      box(x-r,y,2*r+1,shore-y,shade)
+      box(x-r,y,r-1,size,wall)
+      if(era==='sakura'){
+        shrine(a,x,base,r+3,Math.max(1,Math.floor(size/10)))
+      }else if(era==='grove'){
+        toadstool(a,x,base,r+2,size,['#d65151','#9756a6','#ed8b45'][i%3])
+      }else if(era==='mars'||era==='atlantis'){
+        dome(a,x,y,r)
+        box(x-r,y+r,2*r+1,2,trim)
+      }else if(era==='candy'){
+        cloud(a,x,y,Math.ceil(r*.75),'#fff1e2')
+        a.disk(x,y-r,3,i%2?'#f54568':'#ffb441')
+      }else if(era==='modern'){
+        box(x-r+2,y-4,2*r-3,5,shade)
+        box(x,y-10,1,7,ink)
+        box(x,y-10,1,1,'#ff817b')
+        box(x-r,y,2*r+1,1,lit)
+      }else if(era==='egypt'||era==='ancient'){
+        for(let k=0;k<3;k++){
+          const d=r+2-2*k
+          box(x-d,y-k*4,2*d+1,4,wall)
+          box(x-d,y-k*4,2*d+1,1,trim)
+        }
+        box(x-1,y-7,3,6,ink)
+      }else{
+        peak(a,x,y,r+2,r+6+Math.floor(age*10),shade,era==='medieval'?'#c35a75':trim)
+        if(era==='dragon'||era==='frost')jewel(a,x,y-r-6,4+Math.floor(age*5),lit)
+        if(era==='inferno')box(x-1,y-3,3,size,lit)
+      }
+      if(era!=='sakura'&&era!=='grove'){
+        for(let dy=7;dy<size;dy+=6)
+          for(let dx=-r+2;dx<r-1;dx+=4)
+            if((dy+i+dx)%5)box(x+dx,y+dy,2,3,lit)
+      }
+    }
+    ctx.restore()
+  }
+}
+
+// Later construction reaches the water, leaving a channel open for passing boats.
+function waterfront(a){
+  const {w,h,box,shore,progress:p,ink,lit,era}=a
+  if(p<.14)return
+  const y=shore+Math.round((h-shore)*.32)
+  const length=Math.round(w*.43*clamp((p-.14)/.73))
+  for(const d of [-1,1]){
+    const edge=d<0?w:0
+    for(let i=0;i<length;i+=13){
+      const x=edge+i*d
+      box(x-2,y,5,10,ink)
+      box(x-1,y,1,9,lit)
+      box(x-4,y,9,3,ink)
+      box(x-2,y+11,6,1,ink)
+      if(i%39===0){
+        box(x,y-13,1,14,ink)
+        box(x-2,y-14,5,5,ink)
+        box(x-1,y-14,3,4,lit)
+        if(era==='sakura'&&i%78===0)garden(a,x,y,i)
+        if(era==='sakura'||era==='candy')a.disk(x,y-12,3,'#ff7a77')
+      }
+    }
+    const start=d<0?w-length:0
+    box(start,y-3,length,5,ink)
+    box(start,y-2,length,1,lit)
+    if(p>.36){
+      const x=edge+d*length
+      box(x-6,y-12,13,15,ink)
+      peak(a,x,y-12,8,8,ink,lit)
+      box(x-3,y-9,7,5,lit)
+      if(p>.71)jewel(a,x,y-24,6,lit)
+    }
+  }
+}
+
+function orbitLayout(w,h,lift){
+  return {base:Math.round(h*(.95-.15*lift)),span:Math.round(w*(.08+.39*lift))}
+}
+function orbitalCity(a,lift){
+  const {w,h,box,ink,lit,progress:p}=a
+  const {base,span}=orbitLayout(w,h,lift)
+  const cx=Math.round(w/2),age=clamp((p-.4)/.6)
+  // Modular habitats, trusses and solar arrays assembled above the planet.
+  for(let i=0;i<=Math.floor((span-9)/19)*2;i++){
+    const x=cx+(i%2?1:-1)*Math.ceil(i/2)*19
+    const size=Math.round(6+age*(20+(i*17%43)))
+    const y=base-size
+    box(x-7,y,15,size,ink)
+    box(x-6,y,4,size,'#98addf')
+    box(x-1,y,7,size,'#4562a2')
+    for(let v=y+4;v<base-3;v+=7){
+      box(x-7,v,15,4,ink)
+      box(x-5,v+1,9,2,lit)
+    }
+    if(i%3===0){
+      dome(a,x,y,9)
+      box(x,y-17,1,8,'#ccdafa')
+      box(x-1,y-18,3,2,'#ff857e')
+    }else{
+      box(x-9,y-3,19,5,'#d3efff')
+      box(x-8,y-2,17,2,'#665f98')
+    }
+    if(i===0||Math.ceil(i/2)%2===0){
+      box(x-2,base,5,17,ink)
+      box(x-15,base+12,31,11,'#a1cdff')
+      for(let j=-14;j<14;j+=5)box(x+j,base+13,4,9,'#3950b2')
+      box(x-15,base+17,31,1,ink)
+    }
+  }
+  box(cx-span,base-3,2*span,10,ink)
+  box(cx-span,base-3,2*span,2,'#e0edff')
+  for(let x=cx-span;x<cx+span-3;x+=6)box(x,base+2,3,2,lit)
 }

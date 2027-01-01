@@ -574,7 +574,8 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       }
     }
   }
-  if(medieval&&progress>.04)fortress(tools)
+  if(era!=='sky')districts(tools)
+  if(medieval&&progress>=.04)fortress(tools)
   if(ancient&&progress>.025)stoneCircle(tools)
   if(medieval||ancient){
     for(let i=0;i<5;i++){
@@ -706,6 +707,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     box(0,shore+i,w,1,realm?realm.water:modern?'#0f245f77':ancient?'#5e253977':'#34295799')
     for(let j=0;j<w/24;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
+  if(era!=='sky')waterfront(tools)
   if(realm)foreground(tools)
   else if(ancient){
     for(const x of [6,w-10])palm(x,h+5,Math.round(h*.31),'#201724')
@@ -714,7 +716,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     pine(i%2?x:w-x,h+5,Math.round(h*.31-x*.52+rand()*20),'#1c1c39')
   }
   ctx.restore()
-  if(modern&&progress>.05)elevator(tools,lift)
+  if(modern&&progress>.05){
+    if(lift>.08)orbitalCity(tools,lift)
+    elevator(tools,lift)
+  }
 }
 // A second canvas keeps the scenery still while the tiny sprites move.
 const life=$('life'),fx=life.getContext('2d')
@@ -728,8 +733,8 @@ function sprite(rows,x,y,colors){
     for(let i=0;i<row.length;i++)if(colors[row[i]])pixel(x+i,y+j,1,1,colors[row[i]])
   })
 }
-function walkers(t,shore){
-  const w=life.width,range=Math.round(w*(.28+.57*scene.progress))
+function walkers(t,shore,range){
+  const w=life.width
   const dark='#19162d',skin='#ffd094'
   for(let i=0;i<population;i++){
     const speed=4+i%4
@@ -862,7 +867,11 @@ function animate(){
   let fast=false
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
-    walkers(t,shore+Math.round(lift*h*.65))
+    if(lift<=.08)walkers(t,shore+Math.round(lift*h*.65),Math.round(w*(.28+.57*scene.progress)))
+    else{
+      const {base,span}=orbitLayout(w,h,lift)
+      walkers(t,base+1,Math.round(span*1.65))
+    }
     surprise(now,shore)
     const seconds=elapsed()/1000
     flyby(t,(state.past+elapsed())/1000)
