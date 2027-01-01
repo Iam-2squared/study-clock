@@ -374,18 +374,20 @@ function tick(){
   $('icon').setAttribute('d',state.start?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z')
   const total=Math.min(MAX,state.past+ms)
   const wealth=total-(damage()+loss())*Math.min(1,(MAX-total)/HOUR)
-  const progress=Math.max(0,wealth)/MAX
-  const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):Math.floor(Math.sqrt(wealth/15000))
+  const seconds=Math.floor(Math.max(0,wealth)/1000)
+  const progress=growth(seconds)
+  const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):Math.floor(seconds/2)
   const stage=Math.min(3,Math.floor(rest/300000))
   $('alarm').hidden=stage!==3
   document.body.classList.toggle('danger',stage===3)
   const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
   const daySecond=Math.floor((state.past+ms)/1000)%1200
   const world=state.era||eras[selected]?.id
-  scene={progress,second:daySecond,world,stage}
-  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,Math.floor(progress*72000)].join('/')
+  const hours=Math.floor(total/HOUR)
+  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,seconds,hours].join('/')
   if(key===last)return
   last=key
+  scene={progress,second:daySecond,world,stage,hours}
   document.body.dataset.world=world||'locked'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
@@ -395,7 +397,7 @@ function tick(){
     sky.height=life.height=h
   }
   draw(sky,world,level,stage,frame,daySecond,progress)
-  population=Math.min(9,3+Math.floor(Math.max(level,0)/3))
+  population=Math.min(Math.floor(w/19),1+Math.floor(30*progress))
   if(!state.era||stage===3){secret=null;starTaps=0}
   animate()
 }
@@ -456,6 +458,12 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       box(x-d,y+i,d*2+1,1,color)
     }
   }
+  ctx.globalAlpha=(1-night*.78)*(1-lift)
+  for(let i=0;i<w/24;i++){
+    const x=rand()*w,y=h*(.53+rand()*.15)
+    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
+  }
+  ctx.globalAlpha=1
   for(const moon of era?[false,true]:[true]){
     const body=orbit(second,moon,lift)
     const x=w*body.x,y=h*body.y
@@ -469,15 +477,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       disk(x-r*.35,y+r*.25,Math.round(r*.23),'#b7ddfa99')
       disk(x+r*.28,y-r*.4,Math.round(r*.13),'#b7ddfa99')
     }
-    if(canvas!==$('sky'))portrait(ctx,x,y,r,moon,0,false,false)
+    // Low celestial bodies may be hidden by towers. Paint their faces behind the skyline too.
+    if(canvas!==$('sky')||body.y>.42||progress>=.31)portrait(ctx,x,y,r,moon,second,!!state.paused,finale!==null)
     ctx.globalAlpha=1
   }
-  ctx.globalAlpha=(1-night*.78)*(1-lift)
-  for(let i=0;i<w/24;i++){
-    const x=rand()*w,y=h*(.53+rand()*.15)
-    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
-  }
-  ctx.globalAlpha=1
   if(era){
     const shade=ctx.createLinearGradient(0,h*.18,0,h*.5)
     shade.addColorStop(0,'#13193700')
@@ -507,7 +510,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   function skyline(k){
     for(let x=-6;x<w;){
       const width=6+Math.floor(rand()*13)
-      const top=Math.round(h*(.70+.06*k)-rand()*32)
+      const top=shore-Math.round((h*(.135-.06*k)+rand()*32)*clamp((progress-.04-.055*k)*5))
       box(x,top,width,shore-top,ridges[k])
       box(x+3,top-3,width-5,3,ridges[k])
       if(rand()<.4)box(x+4,top-10,1,9,ridges[k])
@@ -547,17 +550,25 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     for(let j=0;j<9;j++)disk(x-j*j*.37,y-4-j*2,3+j,'#6a354364')
     for(let j=0;j<12;j++)box(x-8+rand()*16,y-rand()*14,1,2,'#ffcd6e')
   }
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm}
+  const activity=canvas===$('sky')?constructionLayer(era,w,h,progress):null
+  if(activity)scene.activity=activity
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
+  if(era==='sky'){
+    highCity(tools)
+    skyKingdom(tools,night,level)
+    return
+  }
   const offset=Math.round(lift*h*.65)
   if(lift)drawOrbit(tools,lift)
+  if(era)highCity(tools)
   ctx.save()
   ctx.translate(0,offset)
   if(realm){
     landscape(tools)
   }else if(modern){
-    skyline(0)
-    skyline(1)
-    bridge()
+    if(progress>=.047)skyline(0)
+    if(progress>=.115)skyline(1)
+    if(progress>=.175)bridge()
   }else{
     for(let k=0;k<3;k++){
       if(ancient&&k===1)volcano()
@@ -573,7 +584,8 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       }
     }
   }
-  if(medieval&&progress>.04)fortress(tools)
+  districts(tools)
+  if(medieval&&progress>=.04)fortress(tools)
   if(ancient&&progress>.025)stoneCircle(tools)
   if(medieval||ancient){
     for(let i=0;i<5;i++){
@@ -651,7 +663,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
         box(x+6,y-5,8,2,ink)
       }
     }else if(modern){
-      const roof=top-(i%3===0?22:8)
+      const roof=top-(i%3===0&&progress>.052?22:8)
       box(x-10,roof,20,y-roof,ink)
       box(x-6,roof-5,12,5,ink)
       box(x,roof-14,1,11,ink)
@@ -659,7 +671,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       box(x-9,roof,18,1,lit)
       for(let r=roof+3;r<y-3;r+=5)
         for(let j=-8;j<9;j+=5)box(x+j,r,3,3,(r+j+i)%3?lit:'#424372')
-    }else if(i%3===0)castle(x,y,f)
+    }else if(i%3===0&&progress>=.065)castle(x,y,f)
     else house(x,y,f,i)
   }
   function ruins(x,y){
@@ -673,14 +685,24 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       }
     }
   }
-  if(realm)landmark(tools)
-  const n=Math.floor(w/26)
+  if(realm&&progress>=.092)landmark(tools)
+  if(era)monument(tools)
+  const n=2*Math.floor((w/2-10)/26)+1
+  const built=Math.max(0,1+level)
   for(let i=0;i<n;i++){
     const x=Math.round(w/2)+(i%2?1:-1)*Math.ceil(i/2)*26
     if(!era)pine(x,shore,12+(i*17)%23,ink)
-    else if((i<3&&i>=level+3)||(stage>=2&&i%4===1&&i<level+4))ruins(x,shore-3)
-    else if(i<level+3)building(x,shore-3,Math.min(6,1+(i%3===0?1:0)+Math.floor(progress*(2.5+i*7%5*.5)+(i%5)*.2)),i)
-    else if(realm)garden(tools,x,shore,i)
+    else if((i===0&&built===0)||(stage>=2&&i%4===1&&i<built))ruins(x,shore-3)
+    else if(i<built){
+      const floors=floorsFor(i,progress)
+      building(x,shore-3,floors,i)
+      finishHome(tools,x,shore-3,floors,i)
+      activity?.site('front'+i,x,shore+offset-16-floors*6,floors)
+    }
+    else if(i%3===1&&progress<.016)continue
+    else if(realm){
+      if(progress>.04||i%4===2)garden(tools,x,shore,i)
+    }
     else if(ancient)palm(x,shore,26+i%13,ink)
     else if(!modern)pine(x,shore,24+i%13,ink)
   }
@@ -696,16 +718,19 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     }
   }
   box(0,shore-5,w,6,ink)
-  for(let i=0;i<w;i+=9){
+  for(let i=0;progress>=.03&&i<w;i+=9){
     if(!ancient&&era&&i%36===0){box(i,shore-12,1,8,ink);box(i-1,shore-13,3,3,lit)}
     if(!ancient&&era)box(i,shore-2,2,1,lit)
   }
   for(let i=0;i<h-shore-offset;i++){
     ctx.drawImage(canvas,0,shore+offset-1-i,w,1,Math.round(rand()*5-2),shore+i,w,1)
     box(0,shore+i,w,1,realm?realm.water:modern?'#0f245f77':ancient?'#5e253977':'#34295799')
-    for(let j=0;j<w/24;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
+    for(let j=0;j<w/34;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
-  if(realm)foreground(tools)
+  waterfront(tools)
+  if(realm){
+    if(progress>=.044)foreground(tools)
+  }
   else if(ancient){
     for(const x of [6,w-10])palm(x,h+5,Math.round(h*.31),'#201724')
   }else if(!modern)for(let i=0;i<16;i++){
@@ -713,7 +738,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     pine(i%2?x:w-x,h+5,Math.round(h*.31-x*.52+rand()*20),'#1c1c39')
   }
   ctx.restore()
-  if(modern&&progress>.05)elevator(tools,lift)
+  if(modern&&progress>.05){
+    if(lift>.08)orbitalCity(tools,lift)
+    elevator(tools,lift)
+  }
 }
 // A second canvas keeps the scenery still while the tiny sprites move.
 const life=$('life'),fx=life.getContext('2d')
@@ -727,8 +755,8 @@ function sprite(rows,x,y,colors){
     for(let i=0;i<row.length;i++)if(colors[row[i]])pixel(x+i,y+j,1,1,colors[row[i]])
   })
 }
-function walkers(t,shore){
-  const w=life.width,range=Math.round(w*.34)
+function walkers(t,shore,range){
+  const w=life.width
   const dark='#19162d',skin='#ffd094'
   for(let i=0;i<population;i++){
     const speed=4+i%4
@@ -771,7 +799,7 @@ function walkers(t,shore){
       pixel(x+3*dir,y-9,1,2,'#e5debf')
       pixel(x-1,y-4,2,1,skin)
     }
-    if(i===0){
+    if(i===0&&scene.progress>=.067){
       const pet=x-dir*10
       pixel(pet-2,y-2,5,2,'#ffb058')
       pixel(pet+dir*2-1,y-4,3,3,'#ffe3ac')
@@ -811,7 +839,7 @@ $('sky').onclick=event=>{
     const body=orbit(second,moon,state.era==='modern'?ascent(scene.progress):0)
     return body.y<.72&&Math.hypot((x-body.x)*life.width,(y-body.y)*life.height)<life.height*(moon ? .066 : .09)
   })
-  const kind=tappedSky?'sky':y>.835?'lake':y>.64?'town':'star'
+  const kind=tappedSky?'sky':y>.835&&state.era!=='sky'&&!(state.era==='modern'&&ascent(scene.progress)>.08)?'lake':y>.64?'town':'star'
   const start=performance.now()
   starTaps=tappedSky?(start-lastTap<850?starTaps+1:1):0
   lastTap=start
@@ -856,15 +884,32 @@ function animate(){
   const lift=state.era==='modern'?ascent(scene.progress):0
   for(const moon of [false,true]){
     const body=orbit(scene.second,moon,lift)
-    portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
+    if(body.y<=.42&&scene.progress<.31)portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
   }
   let fast=false
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
-    walkers(t,shore+Math.round(lift*h*.65))
+    constructionLife(t,now)
+    lanterns(t,scene.hours)
+    const p=scene.progress
+    if(state.era==='sky'){
+      const {base,r}=skyLayout(w,h,p)
+      skyLife(t,base,r,p)
+      walkers(t,base+2,Math.round(r*1.53))
+    }else{
+      if(lift<=.08){
+        const ground=shore+Math.round(lift*h*.65)
+        waterLife(t,ground,p)
+        walkers(t,ground,Math.round(w*(.28+.57*p)))
+      }else{
+        const {base,span}=orbitLayout(w,h,lift)
+        spaceTraffic(t,lift)
+        walkers(t,base+1,Math.round(span*1.65))
+      }
+    }
     surprise(now,shore)
     const seconds=elapsed()/1000
-    flyby(t,(state.past+elapsed())/1000)
+    if(p>=.06||secret?.kind==='sky')flyby(t,(state.past+elapsed())/1000)
     const celebrating=state.start&&seconds>=3600&&seconds%3600<12
     if(celebrating)fireworks(seconds%3600,Math.floor(seconds/3600))
     if(finale!==null){
@@ -877,12 +922,12 @@ function animate(){
   nextFrame=setTimeout(animate,reduced.matches?500:fast?40:85)
 }
 document.addEventListener('visibilitychange',()=>{tick();animate()})
-// Show a crop of the actual starting landscape on each selection button.
+// Show what a short study session can build, even for worlds that start with one hut.
 const preview=document.createElement('canvas')
 preview.width=210
 preview.height=300
 for(const choice of choices){
-  draw(preview,choice.dataset.era)
+  draw(preview,choice.dataset.era,90,0,0,0,growth(180))
   const card=choice.querySelector('canvas')
   card.width=210
   card.height=140
