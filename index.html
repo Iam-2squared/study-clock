@@ -157,6 +157,7 @@ body.winner{--accent:#a15717}
 <script src="worlds.js"></script>
 <script src="events.js"></script>
 <script src="closeup.js"></script>
+<script src="horizon.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 // Each empty slot stays locked until it is given an era and its own landscape.
@@ -555,6 +556,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   if(activity)scene.activity=activity
   const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
   if(era==='sky'){
+    hinterland(tools,skyColors[2])
     highCity(tools)
     skyKingdom(tools,night,level)
     nearBank(tools)
@@ -562,6 +564,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   }
   const offset=Math.round(lift*h*.65)
   if(lift)drawOrbit(tools,lift)
+  if(era)hinterland(tools,skyColors[2])
   if(era)highCity(tools)
   ctx.save()
   ctx.translate(0,offset)
