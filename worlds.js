@@ -929,7 +929,7 @@ function monument(a){
   const x=Math.round(w*(east?1-margin:margin))
   const r=Math.round(Math.min(w*.105,h*(narrow ? .079:.099))*(.34+.66*p))
   const clearance=era==='medieval'?2.7:['ancient','dragon','frost'].includes(era)?2:1.5
-  const rise=Math.min(h*(narrow ? .38:.42),shore-h*.435-r*clearance)
+  const rise=Math.min(h*.38,shore-h*.435-r*clearance)
   const y=shore-Math.round((narrow?rise:h*.4)*(.26+.74*p**.77))
   const gold='#ffc655',ivory='#fff5c6'
   function column(u,top,d,stone,trim){
@@ -1308,11 +1308,26 @@ function highCity(a){
     const x=Math.floor((i+.5)*w/farCount)
     const rise=clamp(phase*1.48-.42*grain(i,11))
     if(rise<=0)continue
-    const top=Math.round(horizon-rise*(horizon-h*(.04+.31*grain(22,i))))
-    block(x,top,horizon,6+i%3,i,true)
+    const base=suspended?horizon-Math.round(grain(47,Math.floor(i/3))*h*.14):horizon
+    const top=Math.round(base-rise*(base-h*(.04+.29*grain(22,i))))
+    if(base-top<4)continue
+    block(x,top,base,6+i%3,i,true)
     if(i%3)box(x,top-13,1,14,trim)
-    if(suspended){
-      for(let j=0;j<10;j++)box(x-7+j*.5,horizon+j,14-j,1,shadow)
+    if(sky){
+      const length=6+Math.floor(12*grain(i,7))
+      for(let j=0;j<length;j++){
+        const d=Math.round((8+grain(i,j>>2)*3)*(1-j/length))
+        box(x-d,base+j,d*2,1,ink)
+        box(x-d,base+j,d,1,stone)
+      }
+      box(x-8,base-2,17,3,'#59b281')
+      ivy(a,x+3,base,Math.floor(length*.66),i)
+      if(i%3===0)box(x-4,base,1,length+12,'#b8fff5')
+    }else if(space){
+      box(x-8,base,17,3,ink)
+      box(x-6,base,12,1,lit)
+      box(x-2,base+2,4,5,stone)
+      box(x,base+7,1,5,trim)
     }
   }
   // Anchor the high bridges to buttresses which are built from the outside in.

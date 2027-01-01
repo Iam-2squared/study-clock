@@ -458,6 +458,12 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       box(x-d,y+i,d*2+1,1,color)
     }
   }
+  ctx.globalAlpha=(1-night*.78)*(1-lift)
+  for(let i=0;i<w/24;i++){
+    const x=rand()*w,y=h*(.53+rand()*.15)
+    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
+  }
+  ctx.globalAlpha=1
   for(const moon of era?[false,true]:[true]){
     const body=orbit(second,moon,lift)
     const x=w*body.x,y=h*body.y
@@ -475,12 +481,6 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     if(canvas!==$('sky')||body.y>.42||progress>=.31)portrait(ctx,x,y,r,moon,second,!!state.paused,finale!==null)
     ctx.globalAlpha=1
   }
-  ctx.globalAlpha=(1-night*.78)*(1-lift)
-  for(let i=0;i<w/24;i++){
-    const x=rand()*w,y=h*(.53+rand()*.15)
-    for(let j=0;j<6;j++)box(x+rand()*36,y-rand()*4,8+Math.floor(rand()*22),2,day>.35?'#fff9e777':modern||!era?'#b1ccff44':'#ffb29977')
-  }
-  ctx.globalAlpha=1
   if(era){
     const shade=ctx.createLinearGradient(0,h*.18,0,h*.5)
     shade.addColorStop(0,'#13193700')
@@ -718,8 +718,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     }
   }
   box(0,shore-5,w,6,ink)
-  for(let i=0;i<w;i+=9){
-    if(progress<.03)continue
+  for(let i=0;progress>=.03&&i<w;i+=9){
     if(!ancient&&era&&i%36===0){box(i,shore-12,1,8,ink);box(i-1,shore-13,3,3,lit)}
     if(!ancient&&era)box(i,shore-2,2,1,lit)
   }
@@ -729,7 +728,9 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     for(let j=0;j<w/34;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
   waterfront(tools)
-  if(realm){if(progress>=.044)foreground(tools)}
+  if(realm){
+    if(progress>=.044)foreground(tools)
+  }
   else if(ancient){
     for(const x of [6,w-10])palm(x,h+5,Math.round(h*.31),'#201724')
   }else if(!modern)for(let i=0;i<16;i++){
