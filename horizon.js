@@ -142,3 +142,136 @@ function hinterland(a,haze){
   }
   ctx.restore()
 }
+
+// High stations gradually rise up the flanks. Only string the cable when
+// both termini have reached the same height, above the timer.
+function summitLine(a){
+  const {w,h,box,ctx,era,progress:p,activity,night}=a
+  if(p<.28)return
+  const [dark,stone,wood,lit,paint]=materials[era]
+  const ink=blend(dark,'#2c2c56',.23)
+  const metal=blend(wood,'#ada7bd',.28)
+  const tint=blend(stone,lit,.69)
+  const glass=blend(metal,lit,.34+.58*night)
+  const orbital=era==='modern'||era==='mars'
+  const suspended=era==='sky'||era==='modern'
+  const start=Math.round(w*.082)
+  const right=w-start
+  const top=Math.round(h*.17)
+  const sag=Math.round(h*.021)
+  ctx.save()
+  ctx.globalAlpha=.85
+  for(let i=0;i<2;i++){
+    const age=clamp((p-.28-i*.045)/(.255-i*.045))
+    if(age===0)continue
+    const x=i?right:start
+    const y=top+Math.floor(h*.49*(1-age))
+    const base=suspended?y+32:Math.round(h*.755)
+    const span=7+Math.floor(age*5)
+    const dir=i?-1:1
+    // Lattice pylons with riveted cross-braces, lift shaft and maintenance decks.
+    for(let j=y+7;j<base;j++){
+      const k=(j-y-7)%20
+      const d=Math.floor(k*.8)-8
+      box(x-9,j,19,1,ink+'85')
+      box(x+d,j,2,1,metal)
+      box(x-d,j,2,1,stone)
+      box(x-3,j,7,1,ink)
+      box(x-2,j,2,1,stone)
+      if(k===1){
+        box(x-12,j,25,4,ink)
+        box(x-11,j+1,23,1,metal)
+        box(x+1,j+2,2,1,lit)
+      }
+    }
+    for(const side of [-1,1]){
+      const u=x+side*9
+      box(u-2,y+2,5,base-y,ink)
+      box(u-1,y+3,2,base-y-1,stone)
+      box(u-2,y+2,1,base-y,metal)
+    }
+    if(suspended){
+      for(let j=0;j<13;j++){
+        box(x-12+j,base+j,25-j*2,1,ink)
+        box(x-11+j,base+j,Math.max(1,11-j),1,stone)
+      }
+      if(era==='sky'){
+        for(let j=-9;j<10;j+=3)ivy(a,x+j,base,7+Math.abs(j),j)
+      }else{
+        for(const side of [-1,1]){
+          box(x+side*11-3,base,7,6,stone)
+          box(x+side*11-2,base+6,5,2,lit)
+        }
+      }
+    }
+    box(x-span-3,y+4,span*2+7,5,ink)
+    box(x-span-3,y+5,span*2+7,1,metal)
+    box(x-span,y-9,span*2+1,13,ink)
+    for(let j=1-span;j<span-2;j+=4){
+      box(x+j,y-7,3,7,glass)
+      box(x+j,y-7,3,2,wood)
+      box(x+j,y-3,3,1,stone)
+    }
+    box(x-span-1,y-10,span*2+3,2,tint)
+    if(orbital){
+      box(x-8,y-15,17,5,ink)
+      box(x-7,y-14,15,1,lit)
+      box(x,y-21,1,7,metal)
+      box(x-1,y-22,3,2,'#ff8660')
+    }else{
+      peak(a,x,y-11,span+3,9,ink,paint)
+      for(let j=2;j<=7;j+=3)box(x-span+j,y-11-j,(span-j)*2+1,1,metal)
+      box(x,y-25,1,8,ink)
+      box(x+1,y-25,5,3,lit)
+      if(era==='sakura'||era==='grove'||era==='sky')ivy(a,x-span,y-8,12,i)
+    }
+    if(p>.68){
+      const u=x-dir*15
+      box(u-3,y-3,7,18,ink)
+      box(u-2,y-2,5,15,paint)
+      box(u-1,y,3,4,lit)
+      box(u-1,y+7,3,3,lit)
+    }
+  }
+  if(p>=.535){
+    const cable=Array.from({length:right-start+1},(_,j)=>{
+      const u=j/(right-start)
+      return top+Math.round(sag*4*u*(1-u))
+    })
+    for(let j=0;j<cable.length;j++){
+      const y=cable[j]
+      box(start+j,y,1,1,ink)
+      box(start+j,y+3,1,1,stone)
+      if(j%14===0)box(start+j,y,1,4,ink)
+      if(p>.72&&j%28===0)box(start+j,y+3,2,1,lit)
+    }
+    if(activity)activity.line={start,cable,orbital}
+  }
+  ctx.restore()
+}
+
+function transit(t){
+  const line=scene.activity.line
+  if(!line)return
+  const {start,cable,orbital}=line
+  const [ink,wall,wood,lit,paint]=materials[scene.world]
+  const total=scene.progress>.86?4:scene.progress>.65?2:1
+  for(let i=0;i<total;i++){
+    const phase=(t/29+i*.25)%1
+    const travel=clamp((phase-.05)/.9)
+    const index=Math.round((cable.length-1)*(.5-.5*Math.cos(travel*2*Math.PI)))
+    const x=start+index,y=cable[index]+(travel>.5?0:2)
+    pixel(x-3,y,7,2,ink)
+    pixel(x-1,y+1,2,5,ink)
+    pixel(x-7,y+5,15,8,ink)
+    pixel(x-6,y+6,13,6,i%2?wall:paint)
+    pixel(x-5,y+13,11,1,ink)
+    for(let j=-5;j<=4;j+=4){
+      pixel(x+j,y+6,3,4,lit)
+      pixel(x+j,y+6,3,1,wood)
+    }
+    pixel(x-8,y+4,17,1,orbital?lit:wood)
+    pixel(x-6,y+11,13,1,orbital?'#7cf6ff':wood)
+    if(scene.progress>.78)pixel(x-1,y+14,2,1,lit)
+  }
+}

@@ -558,6 +558,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   if(era==='sky'){
     hinterland(tools,skyColors[2])
     highCity(tools)
+    summitLine(tools)
     skyKingdom(tools,night,level)
     nearBank(tools)
     return
@@ -566,6 +567,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   if(lift)drawOrbit(tools,lift)
   if(era)hinterland(tools,skyColors[2])
   if(era)highCity(tools)
+  if(era)summitLine(tools)
   ctx.save()
   ctx.translate(0,offset)
   if(realm){
@@ -897,6 +899,7 @@ function animate(){
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
     constructionLife(t,now)
+    transit(t)
     lanterns(t,scene.hours)
     const p=scene.progress
     if(state.era==='sky'){
