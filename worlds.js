@@ -381,13 +381,13 @@ function dwelling(a,x,y,f,i){
   }
   box(x-2,y-7,5,7,ink)
 }
+const blossom=['#843058','#c34371','#ed709a','#ffb1c0','#ffe5d7']
 function garden(a,x,y,i){
   const {era,box,disk,pine,palm,ink}=a
   const r=9+i%4
   if(era==='sakura'){
     box(x-2,y-24,4,24,ink)
-    cloud(a,x,y-24,r,'#bf4d80')
-    cloud(a,x-1,y-28,r-1,'#ffadce')
+    for(let k=-1;k<=1;k++)foliage(a,x+k*6,y-30+Math.abs(k)*5,r-1,blossom,i*3+k)
   }else if(era==='egypt')palm(x,y,23+i%14,ink)
   else if(era==='grove')toadstool(a,x,y,r,11,'#984d90')
   else if(era==='candy')sweet(a,x,y,8,'#ec477b')
@@ -932,6 +932,12 @@ function monument(a){
       box(u-d-2,j,2*d+5,3,ink)
       box(u-d-1,j,2*d+3,1,trim)
       box(u,j+4,2,5,lit)
+      for(let k=-d+4;k<d-2;k+=7){
+        box(u+k-2,j+3,5,8,ink)
+        box(u+k-1,j+4,3,6,grain(k,j-top)>.38?lit:stone)
+        box(u+k-2,j+7,5,1,ink)
+        box(u+k-2,j+10,5,1,trim)
+      }
     }
   }
   function rays(cx,cy,count,inner,outer,color){
@@ -949,6 +955,12 @@ function monument(a){
       box(x-d,y+j,2*d,9,ink)
       box(x-d,y+j,d,8,'#ac5141')
       box(x-d-2,y+j,2*d+4,2,'#ee9853')
+      for(let k=7;k<d-3;k+=6){
+        for(const side of [-1,1]){
+          box(x+side*k,y+j+3,3,4,ink)
+          box(x+side*k+1,y+j+4,1,2,gold)
+        }
+      }
       box(x-4,y+j,8,9,'#7e4042')
       for(let k=0;k<3;k++)box(x-4,y+j+k*3,8,1,'#ffb558')
     }
@@ -965,6 +977,10 @@ function monument(a){
     disk(x,y,r,ink)
     disk(x,y,r-2,gold)
     disk(x,y,r-4,'#44366c')
+    for(let j=0;j<60;j++){
+      const angle=j*Math.PI/30
+      box(x+(r-3)*Math.cos(angle),y+(r-3)*Math.sin(angle),1,1,ivory)
+    }
     rays(x,y,12,r*.61,r-4,ivory)
     // The dial follows the same 20-minute day as the sun and moon.
     for(const speed of [2,24]){
@@ -1014,7 +1030,14 @@ function monument(a){
     const size=shore-y
     peak(a,u,shore,Math.round(size*.76),size,'#ad5136','#f8b540')
     peak(a,u,y+14,11,15,'#fbd34d',ivory)
-    for(let j=17;j<size;j+=6)box(u-j*.72,y+j,Math.floor(j*1.44),1,'#853e3477')
+    for(let j=17;j<size;j+=5){
+      const span=Math.floor(j*.73)
+      box(u-span,y+j,2*span,1,'#853e3477')
+      for(let k=-span+3+j%3;k<span-4;k+=9){
+        box(u+k,y+j-4,1,4,'#853e3444')
+        if(grain(k,j)>.61)box(u+k,y+j-4,7,1,'#ffe69188')
+      }
+    }
     for(const d of [-1,1]){
       const cx=x+d*r
       column(cx,y,6,'#d57d3d',gold)
@@ -1072,9 +1095,11 @@ function monument(a){
       }
       if(cherry){
         const d=Math.round(r*.48)
-        cloud(a,u,v,d,'#ae3c70')
-        cloud(a,u,v-5,d,'#ff86b5')
-        cloud(a,u-2,v-9,d-1,'#ffd1df')
+        for(let j=-2;j<=2;j++){
+          const depth=Math.abs(j)*Math.floor(r*.17)
+          foliage(a,u+j*4,v-8+depth,d,blossom,i*47+j)
+        }
+        for(let j=0;j<6;j++)box(u+j*3-8,v+Math.floor(grain(i,j)*d)+2,2,1,'#ffd0c7')
         box(u,v+d,1,12,ink)
         disk(u,v+d+12,4,'#f04d44')
         box(u-1,v+d+9,2,6,ivory)
@@ -1325,7 +1350,7 @@ function highCity(a){
       }
     }
     if(natural&&local>.32){
-      const colors=era==='sakura'?['#813659','#bd416d','#ea6990','#ff9cb1','#ffe0bf']:['#0e4240','#176454','#278458','#73b843','#cce877']
+      const colors=era==='sakura'?blossom:['#0e4240','#176454','#278458','#73b843','#cce877']
       for(let j=-2;j<=2;j++)foliage(a,x+j*8,top+4+Math.abs(j)*2,7,colors,j+i*5)
     }
   }
@@ -1340,4 +1365,144 @@ function highCity(a){
   ctx.fillStyle=haze
   ctx.fillRect(-.5,-.31,1,1)
   ctx.restore()
+}
+
+// Each address acquires fittings on its own schedule, even after the block fills up.
+function finishHome(a,x,y,f,i){
+  const {era,box,disk,ink,lit,progress:p}=a
+  const age=clamp((p-.045-grain(i,5)*.19)/.74)
+  if(!age)return
+  const side=i%2?1:-1
+  const color=['#da4a49','#3d9796','#ed824c','#bb4c79','#55986d'][i%5]
+  const stone=['#e59262','#a17892','#dbc890','#8dbdbc'][i%4]
+  function sign(u,v){
+    box(u-2,v-2,5,7,ink)
+    box(u-1,v-1,3,5,color)
+    box(u,v,1,3,lit)
+    box(u-1,v+1,3,1,lit)
+    box(u,v+5,1,2,'#ffbe50')
+  }
+  function entrance(u,v){
+    disk(u,v-6,3,ink)
+    box(u-3,v-6,7,7,ink)
+    box(u-2,v-6,5,6,'#a75344')
+    box(u-2,v-6,5,2,lit)
+    box(u,v-4,1,4,ink)
+    box(u+1,v-3,1,1,'#ffdd75')
+    box(u-4,v-1,9,1,stone)
+  }
+  function balcony(u,v){
+    box(u-6,v,13,2,ink)
+    box(u-5,v,11,1,stone)
+    for(let dx=-4;dx<=4;dx+=2)box(u+dx,v-3,1,3,ink)
+    box(u-5,v-3,11,1,ink)
+    box(u-4,v-4,4,2,'#3e904b')
+    box(u-4,v-5,1,1,'#ff6860')
+    box(u-2,v-5,1,1,'#ffe57b')
+  }
+  if(era==='ancient'){
+    const height=16+f*5
+    for(let j=5;j<height-3;j+=4){
+      const d=Math.floor(12*j/height)
+      box(x-d,y-height+j,d-1,1,'#eda460')
+      box(x+d-1,y-height+j,1,2,'#7c4542')
+      if(j<height*.58)box(x+1,y-height+j,2,2,color)
+    }
+    if(age>.25){
+      box(x-10,y-14,1,14,ink)
+      sign(x-10,y-12)
+    }
+    if(age>.59)for(let k=0;k<3;k++){
+      box(x+6+k*2,y-4-k%2,2,3,'#d9a261')
+      box(x+6+k*2,y-3-k%2,2,1,ink)
+    }
+    return
+  }
+  if(era==='modern'||era==='mars'||era==='atlantis'||era==='frost'){
+    const city=era==='modern'
+    const top=city?y-f*10-5-(i%3?8:22):y-9-f*5
+    box(x-10,top+2,1,y-top-2,stone)
+    for(let k=top+5;k<y-7;k+=8){
+      box(x+7,k,3,1,stone)
+      if(i%2)box(x-8,k,16,1,'#55639a')
+      if(era==='frost')for(let j=-9;j<9;j+=4)box(x+j,k,1,1+Math.floor(3*grain(j,i)),'#e5fcff')
+    }
+    if(age>.22){
+      box(x+side*9-1,y-15,3,9,ink)
+      box(x+side*9,y-14,1,7,lit)
+    }
+    if(age>.47){
+      if(era==='atlantis')for(let j=0;j<5;j++){
+        const u=x+side*8+Math.sin(j)*2
+        box(u,y-5-j*2,2,4,'#ff8884')
+        box(u+side,y-4-j*2,2,1,'#ffbd84')
+      }
+      else if(era==='mars'){
+        box(x-8,y-13,6,5,'#f0ceae')
+        box(x-7,y-12,4,3,'#29669f')
+        box(x-6,y-12,1,3,lit)
+      }else if(city)box(x-8,top+4,2,Math.round((y-top)*.53),color)
+      else box(x-9,top,18,2,'#ffffff')
+    }
+    box(x-4,y-8,9,8,ink)
+    box(x-3,y-7,6,7,city?'#f9b15a':'#698caf')
+    box(x-2,y-6,4,4,lit)
+    box(x,y-7,1,7,ink)
+    return
+  }
+  if(era==='medieval'&&i%3!==0){
+    const top=y-10*f-3
+    for(let j=top;j<y-7;j+=10){
+      box(x-9,j,18,1,ink)
+      box(x-9,j+1,18,1,'#cb795e')
+      box(x-9,j,1,9,stone)
+      if(i%2)box(x+3,j,1,9,ink)
+    }
+    for(let j=0;j<3;j++){
+      box(x-4-j*3,top-5+j*3,3,1,'#ffb67a')
+      box(x+3+j*3,top-5+j*3,2,1,'#87334d')
+    }
+    if(age>.45&&f>1)balcony(x-2,top+9)
+  }
+  if(era==='sakura'){
+    for(let j=0;j<f+1;j++){
+      box(x-10+j,y-8-j*9,20-j*2,1,'#fb844c')
+      box(x-9+j,y-2-j*9,18-j*2,1,ink)
+    }
+    for(const d of [-1,1]){
+      box(x+d*9,y-10,1,5,ink)
+      disk(x+d*9,y-5,2,'#ed4743')
+      box(x+d*9,y-6,1,3,'#ffdf79')
+    }
+  }
+  if(era==='egypt'){
+    const top=y-9-f*3
+    for(let j=-8;j<9;j+=4)box(x+j,top-1,2,2,'#2c8292')
+    for(let j=top+3;j<y;j+=4){
+      box(x+8,j,1,2,lit)
+      box(x-9,j,2,1,'#fab762')
+    }
+  }
+  if(era==='inferno'||era==='dragon'){
+    const top=y-9-f*5
+    for(const d of [-1,1]){
+      box(x+d*7,top+2,1,y-top-3,'#aa6688')
+      jewel(a,x+d*7,top+4,3,lit)
+    }
+    if(age>.54)jewel(a,x,y-10,4,lit)
+  }
+  if(era==='grove'){
+    box(x-4,y-9-f*5,2,f*5,'#ffedaa')
+    if(age>.34)ivy(a,x+4,y-8-f*5,Math.floor(f*4),i)
+  }
+  if(era==='candy'){
+    for(const d of [-1,1]){
+      box(x+8*d,y-12,2,12,'#fff2d7')
+      for(let j=2;j<12;j+=4)box(x+8*d,y-j,2,2,'#fc3872')
+    }
+  }
+  if(age>.14&&i%3===1&&era!=='inferno')awning(a,x,y-11,color)
+  else entrance(x,y)
+  if(age>.31&&i%3!==1)sign(x+side*6,y-9)
+  if(age>.72&&i%2===0&&!['candy','inferno','grove'].includes(era))ivy(a,x-7,y-14,10,i)
 }
