@@ -279,6 +279,7 @@ function shootingStar(x,y,u){
 
 function skyLife(t,base,r,p){
   const w=life.width,h=life.height
+  if(p<.042)return
   for(const side of [-1,1]){
     for(let j=0;j<1+Math.floor(p*3);j++){
       const x=Math.round(w/2+side*r*(.76-j*.16)),y=base-3

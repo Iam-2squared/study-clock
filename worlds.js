@@ -32,7 +32,7 @@ const achievements={
 const clamp=n=>Math.min(1,Math.max(0,n))
 // Visual growth is front-loaded. The timer, break penalties and finish still use real milliseconds.
 const milestones=[
-  [0,0],[3,.03],[10,.085],[30,.16],[60,.225],[180,.31],[600,.4],
+  [0,0],[2,.03],[10,.085],[30,.16],[60,.225],[180,.31],[600,.4],
   [1500,.49],[3600,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
 ]
 function growth(seconds){
@@ -46,7 +46,7 @@ function growth(seconds){
   return 1
 }
 function floorsFor(i,p){
-  return 1+(i%3===0?1:0)+Math.floor(p*(3+i*7%5*.55)+(i%5)*.2)
+  return 1+(i%3===0&&p>=.045?1:0)+Math.floor(p*(3+i*7%5*.55)+(i%5)*.2)
 }
 function peak({box},x,y,r,height,left,right){
   for(let j=0;j<height;j++){
@@ -219,6 +219,23 @@ function sweet(a,x,y,r,c){
     box(x+t*Math.cos(t*1.45),y-3*r+t*Math.sin(t*1.45),2,2,'#fff7ce')
   }
 }
+// Wind-cut mountain faces with spurs, shadowed gullies and snow or lava seams.
+function crag(a,x,y,r,height,dark,light,rim){
+  for(let k=0;k<height;k++){
+    const t=k/height
+    const d=Math.round(r*t*(.87+.13*Math.sin(k*.23+x))+grain(k>>1,x)*2)
+    const center=x+Math.round(Math.sin(k*.15+x)*2+(1-t)*r*Math.sin(x)*.35)
+    const v=y-height+k
+    const line=center+Math.round(Math.sin(k*.25)*d*.26)
+    boxFace(center-d,line,v,dark)
+    boxFace(line,center+d,v,light)
+    const ridge=center-Math.round(d*.72)
+    a.box(ridge,v,Math.ceil(d*.2),1,light)
+    if(k<height*.42)a.box(line,v,1+Math.round(grain(x,k)*2),1,rim)
+    if(k%3===0)a.box(center+d*.44,v,Math.round(d*.32),1,dark+'66')
+  }
+  function boxFace(l,r,v,c){a.box(l,v,r-l+1,1,c)}
+}
 function landscape(a){
   const {w,h,box,disk,ink,lit,rand,shore:y,era,progress:p,realm}=a
   const x=Math.round(w*.25),c=Math.round(w*.5),n=1+Math.floor(p*8)
@@ -242,7 +259,7 @@ function landscape(a){
     }
   }
   if(era==='egypt'){
-    for(let j=0;j<3+Math.floor(4*p);j++){
+    for(let j=0;j<Math.min(7,Math.floor(14*p));j++){
       const u=x+(j%2===0?-1:1)*Math.ceil(j/2)*40
       const r=Math.round(37+(w<h?40:26)*p-Math.min(17,j*6))
       peak(a,u,y-14,r,r+13,'#884025','#ea9e47')
@@ -255,9 +272,9 @@ function landscape(a){
     disk(x+3,y-72,21,'#ee9986')
     for(let j=-40;j<41;j++)box(x+j,y-69-j*.29,1,4,'#ffe3b6')
     for(let j=0;j<w;j+=30){
-      peak(a,j,y-10,32,34+j%17,'#7c3843','#be5640')
-      box(j-6,y-42,13,12,'#7c3843')
+      crag(a,j,y,37,31+Math.floor(grain(j,9)*30),'#7c3843','#be5640','#ee8253')
     }
+    if(p<.052)return
     const rx=w*.69,ry=y-10
     box(rx-6,ry-42-25*p,13,43+25*p,'#d4e3ee')
     peak(a,rx,ry-42-25*p,7,15,'#ba2d54','#ff6568')
@@ -267,6 +284,7 @@ function landscape(a){
   }else if(era==='sakura'){
     peak(a,c,y-20,90,54,'#665281','#8d729d')
     peak(a,c,y-59,25,15,'#ffe4f3','#eac6e8')
+    if(p<.048)return
     for(let d of [-1,1])box(w*.7+d*13,y-48,4,42,'#9d273d')
     box(w*.7-21,y-48,46,5,'#e6453b')
     box(w*.7-23,y-51,50,3,ink)
@@ -276,19 +294,21 @@ function landscape(a){
       box(i,y-28,6,26,'#245248')
       disk(i,y-32,12+Math.floor(9*rand()),'#286252')
     }
-    for(let i=0;i<n+2;i++){
+    for(let i=0;i<Math.floor(p*11);i++){
       toadstool(a,(w*(.25+.36*i))%w,y-13,15+i%5,27+8*(i%3)+20*p,i%2?'#9457bb':'#ca3647')
     }
   }else if(era==='candy'){
     for(let j=0;j<w;j+=19)cloud(a,j,y-19,13,'#ffb3df')
-    for(let j=0;j<n+3;j++)sweet(a,(x+j*w*.39)%w,y-8,14+j%4,j%2?'#e45481':'#53cfc3')
+    for(let j=0;j<Math.floor(p*12);j++)sweet(a,(x+j*w*.39)%w,y-8,14+j%4,j%2?'#e45481':'#53cfc3')
+    if(p<.081)return
     for(let j=-1;j<=1;j++)spire(a,c+j*14,y-10,7,32-12*Math.abs(j)+Math.floor(p*42),'#ff7698','#d26478')
   }else if(era==='inferno'){
     for(let j=0;j<w;j+=18){
-      const r=36+Math.floor(rand()*37)
-      peak(a,j,y,15,r,'#441028','#8d1b2b')
-      peak(a,j,y,5,r-13,'#f34420','#ff971d')
+      const r=Math.floor((22+rand()*46)*(.65+p*.49))
+      crag(a,j,y,19,r,'#441028','#8d1b2b','#ff971d')
+      if(p>.022)for(let i=0;i<r*.54;i++)box(j+3*Math.sin(i*.31+j),y-i,2,1,'#ff6320')
     }
+    if(p<.074)return
     const top=y-53-40*p
     disk(c,top,24,ink)
     disk(c,top,16,'#fa4414')
@@ -301,12 +321,14 @@ function landscape(a){
     }
   }else if(era==='dragon'){
     for(let j=0;j<w;j+=22){
-      const r=23+Math.floor(rand()*32)
-      peak(a,j,y,21,r,'#332358','#6e3a89')
-      jewel(a,j,y-r,7,lit)
+      const r=12+Math.floor(rand()*(22+30*p))
+      crag(a,j,y,26,r,'#332358','#6e3a89','#b886de')
+      if(j/w<p)jewel(a,j,y-r,7,lit)
     }
+    if(p<.072)return
     for(let j=-1;j<=1;j++)spire(a,x+13*j,y-5,6,64-15*Math.abs(j)+Math.floor(34*p),'#46eab1','#a977d2')
   }else if(era==='atlantis'){
+    if(p<.041)return
     for(let j=0;j<w;j+=18)box(j,y-20,7,20,'#1a5979')
     for(let j=-3;j<=3;j++){
       const height=54-Math.abs(j)*7+30*p
@@ -319,9 +341,9 @@ function landscape(a){
     box(c-10,y-69-30*p,21,4,'#ffd35a')
   }else if(era==='frost'){
     for(let j=0;j<w;j+=28){
-      peak(a,j,y,35,57+j%23,'#69a6ce','#c5eff5')
-      peak(a,j,y-39,17,18+j%23,'#d6f8ff','#fff')
+      crag(a,j,y,38,33+Math.floor(grain(j,13)*46),'#558ec2','#a0e2eb','#ffffff')
     }
+    if(p<.064)return
     for(let j=-2;j<=2;j++)jewel(a,x+j*11,y-38,46-8*Math.abs(j)+Math.round(p*22),'#3f65bc')
   }
 }
@@ -621,7 +643,7 @@ function awning(a,x,y,tint){
 // Sky Castle has no shoreline. A ring of hanging gardens grows around a living tree.
 function skyLayout(w,h,p){
   const base=Math.round(h*.798)
-  const r=Math.round(Math.min(w*.37,h*.43)*(.34+.66*p**.68))
+  const r=Math.round(Math.min(w*.37,h*.43)*(.185+.815*p**.57))
   return {base,r}
 }
 function skyKingdom(a,night,level){
@@ -719,7 +741,7 @@ function skyKingdom(a,night,level){
   const lastIsland={}
   for(let i=0;i<pairs*2;i++){
     const side=i%2?1:-1,k=Math.floor(i/2)
-    const start=i<2?0:(i-1)/(pairs*2)*.93
+    const start=.061+(i/(pairs*2))*.87
     if(p<start)continue
     const age=clamp((p-start)/.48),d=Math.round(8+age*(7+i%4))
     const u=Math.round(x+side*(.435-.26*k/pairs)*w)
@@ -752,6 +774,21 @@ function skyKingdom(a,night,level){
       if(n%2===0)ivy(a,u+n,v-1,Math.round(d*grain(i,n)),i+n)
     }
     if(age>.82&&i%2)awning(a,u+4,v-11,'#d56144')
+  }
+  if(p<.042){
+    for(let j=0;j<r*.7;j++){
+      const d=Math.floor(r-j*1.35-grain(j,3)*3)
+      box(x-d,base+j,d*2+1,1,ink)
+      box(x-d,base+j,d,1,shade)
+      box(x-d+1,base+j,2,1,stone)
+    }
+    box(x-r,base-2,2*r,3,leaves[2])
+    box(x-r,base-3,2*r,1,leaves[4])
+    box(x-1,base-13,3,11,'#613b37')
+    bough(x,base-15,7)
+    if(level>0)turret(x+10,base-3,8,3)
+    ivy(a,x-7,base,7,4)
+    return
   }
   // Hanging rock, exposed roots and a luminous heart.
   const depth=Math.round(Math.min(r*.54,h*.144))
@@ -801,7 +838,7 @@ function skyKingdom(a,night,level){
   disk(x,core,7,'#197f9b')
   jewel(a,x,core,6,'#5ffff1')
   // Grow the crown and winding trunk independently from the masonry.
-  const height=Math.round(Math.min(h*.265,144)*(.47+.53*p**.61))
+  const height=Math.round(Math.min(h*.265,144)*(.29+.71*p**.56))
   const crown=base-height+Math.round(height*.22)
   const spread=Math.round(Math.min(r*.54,height*.79))
   for(let i=-4;i<=4;i++){
