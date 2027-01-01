@@ -30,6 +30,24 @@ const achievements={
   candy:'You built the sweetest kingdom!'
 }
 const clamp=n=>Math.min(1,Math.max(0,n))
+// Visual growth is front-loaded. The timer, break penalties and finish still use real milliseconds.
+const milestones=[
+  [0,0],[3,.03],[10,.085],[30,.16],[60,.225],[180,.31],[600,.4],
+  [1500,.49],[3600,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
+]
+function growth(seconds){
+  for(let i=1;i<milestones.length;i++){
+    const [end,to]=milestones[i]
+    if(seconds<=end){
+      const [start,from]=milestones[i-1]
+      return from+(to-from)*clamp((seconds-start)/(end-start))
+    }
+  }
+  return 1
+}
+function floorsFor(i,p){
+  return 1+(i%3===0?1:0)+Math.floor(p*(3+i*7%5*.55)+(i%5)*.2)
+}
 function peak({box},x,y,r,height,left,right){
   for(let j=0;j<height;j++){
     const d=Math.ceil(r*(1-j/height))
