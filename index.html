@@ -383,10 +383,10 @@ function tick(){
   const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
   const daySecond=Math.floor((state.past+ms)/1000)%1200
   const world=state.era||eras[selected]?.id
-  scene={progress,second:daySecond,world,stage}
   const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,seconds].join('/')
   if(key===last)return
   last=key
+  scene={progress,second:daySecond,world,stage}
   document.body.dataset.world=world||'locked'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
@@ -549,7 +549,9 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     for(let j=0;j<9;j++)disk(x-j*j*.37,y-4-j*2,3+j,'#6a354364')
     for(let j=0;j<12;j++)box(x-8+rand()*16,y-rand()*14,1,2,'#ffcd6e')
   }
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second}
+  const activity=canvas===$('sky')?constructionLayer(era,w,h,progress):null
+  if(activity)scene.activity=activity
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity}
   if(era==='sky'){
     highCity(tools)
     skyKingdom(tools,night,level)
@@ -694,6 +696,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       const floors=floorsFor(i,progress)
       building(x,shore-3,floors,i)
       finishHome(tools,x,shore-3,floors,i)
+      activity?.site('front'+i,x,shore+offset-16-floors*6,floors)
     }
     else if(i%3===1&&progress<.016)continue
     else if(realm){
@@ -884,6 +887,7 @@ function animate(){
   let fast=false
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
+    constructionLife(t,now)
     const p=scene.progress
     if(state.era==='sky'){
       const {base,r}=skyLayout(w,h,p)

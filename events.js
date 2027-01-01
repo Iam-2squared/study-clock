@@ -398,3 +398,81 @@ function spaceTraffic(t,lift){
     fx.restore()
   }
 }
+
+// The scenery reports real locations, so workers and construction effects stay
+// aligned with their own buildings even on a resize or a journey into orbit.
+let previousBuild=null
+function constructionLayer(world,w,h,p){
+  const plots=new Map(),old=previousBuild
+  const canCelebrate=!!state.start&&!reduced.matches&&old?.world===world&&old.w===w&&old.h===h&&p>old.p&&p-old.p<.04
+  const now=performance.now()
+  const bursts=old?.world===world&&old.w===w&&old.h===h&&state.start?
+    old.bursts.filter(b=>now-b.start<1500):[]
+  previousBuild={world,w,h,p,plots,bursts}
+  return {
+    bridges:[],mills:[],
+    site(id,x,y,phase){
+      plots.set(id,phase)
+      if(!canCelebrate||bursts.length>=5||old.plots.get(id)===phase||y<.45*h||y>=h)return
+      bursts.push({x,y,start:now})
+    }
+  }
+}
+function constructionLife(t,now){
+  const {bridges,mills}=scene.activity
+  if(!reduced.matches&&state.start){
+    for(const b of previousBuild.bursts){
+      const u=(now-b.start)/1500
+      if(u>1)continue
+      fx.globalAlpha=Math.min(1,(1-u)*2)
+      for(let j=0;j<10;j++){
+        const x=b.x+Math.sin(j*7)*17*u
+        const y=b.y+Math.cos(j*7)*9*u-19*u+10*u*u
+        const c=j%2?'#ffe36d':'#fffde4'
+        pixel(x,y,2,2,c)
+        if(j%3===0&&u<.66){
+          pixel(x-1,y,4,1,c)
+          pixel(x,y-1,1,4,c)
+        }
+      }
+    }
+    fx.globalAlpha=1
+  }
+  for(const [x,y,r] of mills){
+    pixel(x-1,y,3,r+1,'#624355')
+    for(let j=0;j<4;j++){
+      const rad=t*(r%2 ? .85:-1)+j*Math.PI/2
+      const dx=Math.cos(rad),dy=Math.sin(rad)
+      for(let k=0;k<r;k++){
+        const u=x+k*dx,v=y+k*dy
+        pixel(u,v,2,2,'#855338')
+        if(k>r*.32){
+          pixel(u-dy,v+dx,2,2,'#fff3bc')
+          if(k%3!==0)pixel(u-2*dy,v+2*dx,2,2,'#fffbde')
+        }
+      }
+    }
+    pixel(x-1,y-1,4,4,'#54303c')
+    pixel(x,y,2,2,'#ffb442')
+  }
+  for(const [left,right,y,i] of bridges){
+    const lane=Math.round(y/life.height*10)
+    const u=(t*(3+i%3)+i*11)%(right-left)
+    const x=(i%2?left+u:right-u)
+    if(lane===3&&Math.abs(x/life.width-.5)<.29)continue
+    fx.globalAlpha=.72
+    if(scene.world==='modern'||scene.world==='mars'||scene.world==='frost'){
+      pixel(x-6,y-7,13,5,'#293656')
+      pixel(x-6,y-7,13,1,'#effdff')
+      for(let j=-4;j<6;j+=3)pixel(x+j,y-5,2,1,'#83f9ff')
+      pixel(x+6,y-5,1,2,'#ff8d60')
+    }else{
+      for(let k=0;k<2;k++){
+        pixel(x+k*5,y-8,2,2,'#ffe3a0')
+        pixel(x+k*5-1,y-6,3,3,k?'#ff8840':'#99e4ca')
+        pixel(x+k*5+Math.floor(t*4+k)%2,y-3,1,2,'#212347')
+      }
+    }
+    fx.globalAlpha=1
+  }
+}

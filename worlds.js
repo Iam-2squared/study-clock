@@ -477,6 +477,7 @@ function districts(a){
       const valley=.74+.26*Math.cos(x/w*Math.PI*6)
       const size=Math.round(9+valley*(Math.min(h*.16,62)*(1-Math.exp(-4*age))*(.45+(i*7%13)/16)+age*17))
       const y=base-size
+      if(era!=='modern'||p<.31)a.activity?.site('bank'+row+'-'+i,x,y,Math.floor(size/8))
       box(x-r,y,2*r+1,shore-y,shade)
       box(x-r,y,r-1,size,wall)
       if(era==='sakura'){
@@ -563,6 +564,7 @@ function orbitalCity(a,lift){
     const x=cx+(i%2?1:-1)*Math.ceil(i/2)*19
     const size=Math.round(6+age*(20+(i*17%43)))
     const y=base-size
+    a.activity?.site('orbit'+i,x,y,Math.floor(size/8))
     box(x-7,y,15,size,ink)
     box(x-6,y,4,size,'#98addf')
     box(x-1,y,7,size,'#4562a2')
@@ -766,6 +768,8 @@ function skyKingdom(a,night,level){
     }
     box(u-d,v-2,d*2,3,leaves[2])
     if(age>.23)turret(u,v-2,Math.floor(9+age*16),3)
+    if(age>.49&&i%2===0)a.activity?.mills.push([u+3,v-12,d-3])
+    a.activity?.site('island'+i,u,v-5,Math.floor(age*5))
     if(age>.67)turret(u+side*9,v,12,3)
     bough(u-4*side,v-4,4)
     if(age>.4)box(u-5,v,2,d*2,'#c6ffffaa')
@@ -786,7 +790,10 @@ function skyKingdom(a,night,level){
     box(x-r,base-3,2*r,1,leaves[4])
     box(x-1,base-13,3,11,'#613b37')
     bough(x,base-15,7)
-    if(level>0)turret(x+10,base-3,8,3)
+    if(level>0){
+      turret(x+10,base-3,8,3)
+      a.activity?.site('first',x+10,base-13,1)
+    }
     ivy(a,x-7,base,7,4)
     return
   }
@@ -884,6 +891,7 @@ function skyKingdom(a,night,level){
       turret(u,y,Math.round(7+(j*9%13)+p*11),3+j%3)
     }
     arcade(x,y,width,12)
+    a.activity?.site('terrace'+i,x,y,Math.floor(width/6))
   }
   for(let i=-r+4;i<r;i+=8){
     if(Math.abs(i)<9)continue
@@ -1271,6 +1279,7 @@ function highCity(a){
   function span(left,right,y,index){
     const len=right-left
     if(len<4)return
+    a.activity?.bridges.push([left,right,y,index])
     const arch=Math.min(23,Math.round(len*.26))
     for(let i=0;i<len;i++){
       const v=Math.floor(arch*(1-Math.sqrt(1-(2*i/len-1)**2)))
@@ -1325,8 +1334,12 @@ function highCity(a){
       }
     }
     plots[i]={x,top}
+    a.activity?.site('high'+i,x,top,Math.floor(height/9))
     const levelWidth=r-Math.floor(grain(5,i)*4)
     block(x,top,base,levelWidth,i,false)
+    if(era==='medieval'&&i%3===1&&height>45&&top>h*.38){
+      a.activity?.mills.push([x,top+14,r-1])
+    }
     if(local>.5){
       const side=i%2?1:-1
       const v=Math.round(top+height*.32)
