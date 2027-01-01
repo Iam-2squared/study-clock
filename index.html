@@ -29,13 +29,45 @@ button:focus-visible{outline:3px solid #fff6e7;outline-offset:4px}
 button:active{transform:scale(.97)}
 [hidden]{display:none!important}
 #rest{font:500 min(5vw,4vh,28px) Arial,sans-serif;margin-top:1vh;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #311d43aa}
-#worlds{display:flex;align-items:center;justify-content:center;gap:clamp(6px,3vw,32px)}
-#worlds [data-era]{grid-template-rows:76% 24%;border-radius:18px;overflow:hidden;width:min(56vw,264px,41vh);aspect-ratio:1;padding:0;background:var(--panel);box-shadow:0 10px 28px #21173355;font:600 clamp(15px,min(5.5vw,4.3vh),24px) sans-serif;letter-spacing:.06em}
-#worlds canvas{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
-#worlds .arrow{width:clamp(48px,12vw,64px);aspect-ratio:1;padding:0;border:0;background:none;filter:drop-shadow(0 3px 6px #25133166)}
-.arrow svg{width:57%;height:57%;fill:currentColor}
+#worlds{
+  --arrow:clamp(40px,7vw,76px);
+  --size:min(35vw,38vh,250px,calc((50vw - var(--arrow) - 5px)/1.22));
+  position:relative;height:var(--size);pointer-events:auto;touch-action:pan-y;
+  user-select:none;-webkit-user-select:none
+}
+#cards{position:absolute;inset:-16% 0;overflow:clip}
+#cards button{
+  position:absolute;left:50%;top:50%;width:var(--size);height:var(--size);
+  grid-template:76% 24% / minmax(0,1fr);overflow:hidden;
+  padding:0;border-radius:min(4vw,18px);background:#352d53;
+  box-shadow:0 10px 28px #21173355;font:600 clamp(16px,min(4.6vw,4.3vh),24px) sans-serif;letter-spacing:.06em;
+  transform:translate(-50%,-50%) translateX(calc(var(--offset)*var(--size) + var(--side)*var(--arrow))) scale(var(--scale));
+  transition:transform .3s cubic-bezier(.2,.75,.2,1),opacity .25s,box-shadow .2s
+}
+#cards button[data-era=modern]{background:#132849}
+#cards button[data-era=ancient]{background:#422e33}
+#cards button[aria-current=true]{border-color:#fff5df;box-shadow:0 12px 30px #21173366,0 0 0 2px #fff3}
+#cards canvas{display:block;width:100%;height:100%;min-height:0;object-fit:cover;pointer-events:none}
+#cards .locked{grid-template-rows:100%;background:#171835}
+.locked canvas{filter:hue-rotate(var(--tint)) brightness(.54) saturate(.85)}
+.locked svg{position:absolute;width:29%;height:29%;fill:#fff3d9;filter:drop-shadow(0 3px 4px #18133199)}
+#cards [aria-disabled=true]{cursor:not-allowed}
+#worlds .arrow{position:absolute;top:50%;translate:-50% -50%;width:var(--arrow);height:max(48px,var(--arrow));padding:0;border:0;background:none;filter:drop-shadow(0 3px 6px #25133188);z-index:10}
+.arrow svg{width:48%;height:auto;fill:currentColor}
+#prev{left:calc(50% - (var(--size) + var(--arrow))/2)}
+#next{left:calc(50% + (var(--size) + var(--arrow))/2)}
 #prev svg{transform:rotate(180deg)}
-@media(hover:hover){#worlds [data-era]:hover{background:#fff1da;color:var(--panel)}}
+#positions{display:flex;position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0}
+#positions button{background:none;border:none;padding:0;width:clamp(16px,5vw,24px);height:28px}
+#positions button::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff6;box-shadow:0 1px 4px #23133555}
+#positions [data-open]::before{background:#fff7dc}
+#positions [aria-current=true]::before{width:10px;height:10px;background:#fff7dc;box-shadow:0 0 8px #fff9}
+@media(max-height:450px){#positions{top:100%}}
+@media(hover:hover){
+  #cards button:hover:not([aria-disabled=true]){box-shadow:0 0 0 3px #fff9,0 10px 30px #190e3455}
+  #positions button:hover::before{background:white}
+}
+@media(prefers-reduced-motion:reduce){#cards button{transition:none}}
 #restart{position:fixed;top:max(env(safe-area-inset-top),min(3vh,24px));right:min(5vw,24px);width:46px;aspect-ratio:1;border-color:#fff6}
 #restart svg{width:21px;height:21px}
 dialog{border:1px solid #fff6;border-radius:20px;width:min(312px,76vw);background:var(--panel);color:inherit;font:15px/1.6 sans-serif;padding:26px 20px;box-shadow:0 8px 40px #14102d55}
@@ -58,11 +90,10 @@ dialog button{border-radius:30px;flex:1;padding:11px 0}
 <main>
 <section id="worlds" aria-label="時代を選択">
 <button id="prev" class="arrow" aria-label="前の時代"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
-<div aria-live="polite" aria-atomic="true">
-<button data-era="medieval" aria-label="中世で計測を開始"><canvas aria-hidden="true"></canvas><span>中世</span></button>
-<button data-era="modern" aria-label="近代で計測を開始" hidden><canvas aria-hidden="true"></canvas><span>近代</span></button>
-<button data-era="ancient" aria-label="原始時代で計測を開始" hidden><canvas aria-hidden="true"></canvas><span>原始時代</span></button>
-</div>
+<div id="cards"></div>
+<template id="lock"><svg viewBox="0 0 24 24" aria-hidden="true">
+<path fill-rule="evenodd" d="M6 10V7a6 6 0 0 1 12 0v3h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm3 0h6V7a3 3 0 0 0-6 0Zm2 7.3V20h2v-2.7a2 2 0 1 0-2 0Z"/></svg></template>
+<div id="positions" aria-label="時代の一覧"></div>
 <button id="next" class="arrow" aria-label="次の時代"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 9 3L28 14Q31 16 28 18L9 29Q6 31 6 28Z"/></svg></button>
 </section>
 <section id="timer" hidden>
@@ -88,8 +119,46 @@ dialog button{border-radius:30px;flex:1;padding:11px 0}
 </dialog>
 <script>
 const $=id=>document.getElementById(id)
-const choices=document.querySelectorAll('[data-era]')
-let selected=0
+// Each empty slot stays locked until it is given an era and its own landscape.
+const eras=[
+  {id:'ancient',name:'原始時代'},
+  {id:'medieval',name:'中世'},
+  {id:'modern',name:'近代'},
+  ...Array(10).fill(null)
+]
+let selected=eras.findIndex(era=>era?.id==='medieval')
+const choices=eras.map((era,index)=>{
+  const card=document.createElement('button')
+  const dot=document.createElement('button')
+  const name=era?.name||'未公開の時代'
+  card.append(document.createElement('canvas'))
+  if(era){
+    card.dataset.era=era.id
+    const caption=document.createElement('span')
+    caption.textContent=name
+    card.append(caption)
+    dot.dataset.open=''
+  }else{
+    card.className='locked'
+    card.style.setProperty('--tint',(index-3)*32+'deg')
+    card.append($('lock').content.cloneNode(true))
+  }
+  dot.ariaLabel=name+'を表示（'+(index+1)+'／'+eras.length+'）'
+  dot.onclick=()=>browse(index-selected)
+  dot.tabIndex=-1
+  card.onclick=()=>{
+    if(state.era)return
+    if(index!==selected){browse(index-selected);return}
+    if(!era)return
+    state.era=era.id
+    state.start=Date.now()
+    save()
+    $('play').focus({preventScroll:true})
+  }
+  $('cards').append(card)
+  $('positions').append(dot)
+  return card
+})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const emptyState=()=>({era:null,paused:0,debt:0,past:0,elapsed:0,start:0})
 let state=emptyState(),last=''
@@ -103,16 +172,34 @@ function save(){
   try{localStorage.studyTown=JSON.stringify(state)}catch{}
   tick()
 }
+function positionCards(){
+  const count=choices.length,half=Math.floor(count/2)
+  // Always use the shorter direction around the ring.
+  const offsets=[0,.88,1.53,2.03,2.45,2.83]
+  const scales=[1,.68,.5,.38,.32,.28]
+  const opacity=[1,.94,.7,.5,.32,.16]
+  choices.forEach((card,index)=>{
+    const delta=(index-selected+half+count)%count-half
+    const distance=Math.abs(delta),side=Math.sign(delta)
+    const active=distance===0,era=eras[index]
+    card.style.setProperty('--offset',side*(offsets[distance]??3.18))
+    card.style.setProperty('--side',side)
+    card.style.setProperty('--scale',scales[distance]??.22)
+    card.style.opacity=opacity[distance]??0
+    card.style.zIndex=String(7-distance)
+    card.inert=distance>=offsets.length
+    card.tabIndex=active?0:-1
+    card.setAttribute('aria-current',active)
+    card.setAttribute('aria-disabled',active&&!era)
+    card.ariaLabel=active?(era?era.name+'で計測を開始':'未公開の時代、ロック中'):(era?.name||'未公開の時代')+'を表示'
+    $('positions').children[index].setAttribute('aria-current',active)
+  })
+}
 function browse(direction){
-  if(state.era)return
-  choices[selected].hidden=true
+  if(state.era||!direction)return
   selected=(selected+direction+choices.length)%choices.length
-  const card=choices[selected]
-  card.hidden=false
+  positionCards()
   tick()
-  if(!reduced.matches){
-    card.animate([{translate:direction*18+'px 0',opacity:.55},{translate:'0 0',opacity:1}],{duration:180,easing:'ease-out'})
-  }
 }
 $('prev').onclick=()=>browse(-1)
 $('next').onclick=()=>browse(1)
@@ -123,15 +210,26 @@ document.addEventListener('keydown',event=>{
   browse(event.key==='ArrowRight'?1:-1)
   choices[selected].focus({preventScroll:true})
 })
-for(const button of choices){
-  button.onclick=()=>{
-    if(state.era||button.hidden)return
-    state.era=button.dataset.era
-    state.start=Date.now()
-    save()
-    $('play').focus({preventScroll:true})
+let swipeStart
+$('worlds').addEventListener('touchstart',event=>{
+  swipeStart=event.touches.length===1?event.touches[0]:null
+},{passive:true})
+$('worlds').addEventListener('touchend',event=>{
+  if(!swipeStart)return
+  const dx=event.changedTouches[0].clientX-swipeStart.clientX
+  const dy=event.changedTouches[0].clientY-swipeStart.clientY
+  swipeStart=null
+  // A quick tap after a swipe can lose its browser-generated click.
+  const button=event.target.closest('button')
+  if(button&&event.cancelable&&Math.hypot(dx,dy)<12){
+    event.preventDefault()
+    button.click()
+    return
   }
-}
+  if(Math.abs(dx)<34||Math.abs(dx)<Math.abs(dy))return
+  event.preventDefault()
+  browse(dx<0?1:-1)
+},{passive:false})
 $('restart').onclick=()=>{
   $('confirmRestart').returnValue=''
   $('confirmRestart').showModal()
@@ -183,11 +281,11 @@ function tick(){
   document.body.classList.toggle('danger',stage===3)
   const frame=stage===3&&!reduced.matches?Math.floor(Date.now()/600)%4:0
   const daySecond=Math.floor((state.past+ms)/1000)%1200
-  const world=state.era||choices[selected].dataset.era
+  const world=state.era||eras[selected]?.id
   const key=[world,!!state.era,level,stage,frame,daySecond].join('/')
   if(key===last)return
   last=key
-  document.body.dataset.world=world
+  document.body.dataset.world=world||'locked'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
   const w=Math.round(innerWidth/unit),h=Math.round(innerHeight/unit)
@@ -646,6 +744,7 @@ for(const choice of choices){
   card.height=140
   card.getContext('2d').drawImage(preview,0,-150)
 }
+positionCards()
 onresize=()=>{last='';tick()}
 onstorage=event=>{if(!event.key||event.key==='studyTown')restore()}
 restore()
