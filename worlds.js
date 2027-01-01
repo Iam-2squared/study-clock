@@ -1106,3 +1106,238 @@ function monument(a){
     disk(x,y,5,'#ffda5a')
   }
 }
+
+// Beyond the harbor, the skyline spreads up the edges and finally across the sky.
+// The center recedes into haze so the clock stays legible even in a full metropolis.
+function highCity(a){
+  const {w,h,box,disk,ctx,era,progress:p,ink,lit}=a
+  if(p<.31)return
+  const phase=clamp((p-.31)/.69)
+  const space=era==='modern',sky=era==='sky'
+  const suspended=sky||space
+  const natural=era==='grove'||era==='sakura'
+  const paint={
+    ancient:['#99574a','#fdb25b'],medieval:['#79618f','#eb735f'],modern:['#3455a6','#84f7ff'],
+    dragon:['#7851a6','#62eecf'],sky:['#7099ae','#58d7b0'],inferno:['#7a183c','#ff552e'],
+    egypt:['#ae624a','#ffd559'],atlantis:['#24749e','#5ad8cc'],mars:['#a7565e','#ffc49b'],
+    sakura:['#934467','#f77c9c'],grove:['#237269','#ed744b'],frost:['#4879aa','#bbffff'],
+    candy:['#b95d9c','#ffe5d5']
+  }[era]
+  const [stone,trim]=paint
+  const shadow=blend(ink,stone,.4),edge=blend(stone,lit,.45)
+  const glint=blend(trim,'#fff8d3',.49)
+  // The glass, masonry and woodwork have separate patterns at each distance.
+  function block(x,top,base,r,seed,far){
+    const size=base-top
+    if(size<1)return
+    box(x-r,top,2*r+1,size,ink)
+    box(x-r+1,top+1,2*r-1,size,shadow)
+    box(x-r+1,top+1,r,size,stone)
+    box(x-r+1,top+1,1,size,edge)
+    box(x+r-2,top,1,size,stone)
+    const unit=far?6:9+seed%4
+    for(let j=top+3;j<base-4;j+=unit){
+      const floor=Math.floor((j-top)/unit)
+      if(floor%3===0){
+        box(x-r-2,j-2,2*r+5,3,ink)
+        box(x-r-1,j-2,2*r+3,1,edge)
+        if(!far&&era==='sakura')peak(a,x,j-1,r+5,5,ink,trim)
+        if(!far&&floor>0){
+          const overhang=3+(seed+floor)%5
+          box(x-r-overhang,j-3,2*(r+overhang)+1,3,shadow)
+          box(x-r-overhang,j-3,2*(r+overhang)+1,1,edge)
+          if(sky||natural){
+            for(let dx=-r;dx<r;dx+=6){
+              const v=grain(dx+seed,floor)
+              if(v>.42)ivy(a,x+dx,j-2,4+Math.round(v*8),dx)
+              box(x+dx,j-4,5,2,'#62ab6d')
+            }
+          }else if(era==='mars'||space){
+            box(x-r-overhang+2,j-2,2*(r+overhang)-3,1,lit)
+          }else{
+            for(let dx=-r;dx<=r;dx+=6){
+              box(x+dx,j-6,2,4,ink)
+              box(x+dx,j-6,2,1,lit)
+            }
+          }
+        }
+      }
+      for(let dx=3-r;dx<r-2;dx+=far?4:5){
+        const n=grain(dx+seed,floor)
+        box(x+dx-1,j+1,far?3:4,far?4:6,ink)
+        box(x+dx,j+1,far?1:2,far?3:4,n<.25?stone:n>.77?glint:lit)
+        if(!far){
+          box(x+dx,j+3,2,1,shadow)
+          if(n>.58)box(x+dx-1,j+6,4,1,edge)
+        }
+      }
+      if(!far&&floor%3===1&&seed%2)box(x+r-3,j,2,unit,trim)
+      if(!far&&grain(seed,floor)<.24&&!space)ivy(a,x-r,j,9+seed%7,seed)
+    }
+    if(far){
+      if(seed%3===0)peak(a,x,top,r+1,11,shadow,stone)
+      if(seed%3===1)box(x-r+2,top-6,2*r-3,7,shadow)
+      return
+    }
+    if(seed%3===0&&r>=10){
+      for(const side of [-1,1]){
+        const u=x+side*(r-1)
+        box(u-2,top,5,size,ink)
+        box(u-1,top,2,size,edge)
+        for(let j=top+8;j<base;j+=15)box(u-3,j,7,2,trim)
+        peak(a,u,top,4,11,ink,trim)
+      }
+    }
+    for(let k=-r;k<r;k+=4)box(x+k,top-3,2,3,ink)
+    box(x-r-1,top-1,2*r+3,2,trim)
+    if(sky&&seed%2===0){
+      for(let j=-1;j<=1;j++){
+        const u=x+j*Math.floor(.68*r),d=j===0?r:Math.ceil(.38*r)
+        const v=top-6-(j===0?10:0)
+        disk(u,v,d+1,ink)
+        disk(u,v,d,trim)
+        for(let k=0;k<d;k++){
+          const width=Math.round(Math.sqrt(d*d-k*k))
+          box(u-width,v-k,Math.floor(width*.56)+1,1,stone)
+          box(u+width*.34,v-k,1,1,glint)
+        }
+        box(u-d,v,2*d+1,top-v,stone)
+        box(u-d,v,2*d+1,2,lit)
+        box(u,v-d-8,1,9,lit)
+        jewel(a,u,v-d-8,3,glint)
+      }
+    }else if(era==='sakura'){
+      shrine(a,x,top-1,r+3,2+seed%3)
+    }else if(era==='grove'){
+      toadstool(a,x,top,r+4,11,seed%2?trim:'#aa4e9f')
+    }else if(era==='ancient'||era==='egypt'){
+      for(let j=0;j<4;j++){
+        const d=r-2*j
+        box(x-d,top-j*4-5,d*2,5,shadow)
+        box(x-d,top-j*4-5,d*2,1,trim)
+        box(x-d+1,top-j*4-4,d-1,3,stone)
+      }
+      jewel(a,x,top-20,6,lit)
+    }else if(space&&seed%2===0){
+      for(let j=0;j<4;j++){
+        box(x-r+j*2,top-j*4-6,r*2-j*4,6,stone)
+        box(x-r+j*2,top-j*4-5,r*2-j*4,2,lit)
+      }
+      box(x,top-36,1,18,trim)
+      box(x-1,top-37,3,2,'#ff6d83')
+    }else if(era==='atlantis'||era==='mars'||space){
+      dome(a,x,top-2,r)
+      for(let k=-r+3;k<r;k+=5)box(x+k,top-r,1,r,edge)
+      box(x,top-r-9,1,9,lit)
+      box(x-1,top-r-10,3,2,trim)
+    }else if(era==='candy'){
+      sweet(a,x,top,Math.round(r*.8),seed%2?'#f64c7c':'#49bdb1')
+      cloud(a,x,top-3,Math.round(r*.68),'#fff3d5')
+    }else{
+      peak(a,x,top-3,r+2,r*2+2,ink,trim)
+      for(let k=1;k<r;k+=3)box(x-k,top-2*r+2*k,2*k,1,stone)
+      box(x,top-2*r-13,1,12,glint)
+      if(era==='medieval'||sky){
+        box(x+1,top-2*r-13,6,3,trim)
+        box(x+6,top-2*r-12,4,3,trim)
+      }else jewel(a,x,top-2*r-10,6,lit)
+    }
+  }
+  function span(left,right,y,index){
+    const len=right-left
+    if(len<4)return
+    const arch=Math.min(23,Math.round(len*.26))
+    for(let i=0;i<len;i++){
+      const v=Math.floor(arch*(1-Math.sqrt(1-(2*i/len-1)**2)))
+      const u=left+i
+      box(u,y,1,5+v,ink)
+      box(u,y+1,1,2,stone)
+      box(u,y+4+v,1,1,edge)
+      if(i%4===0)box(u,y-4,1,5,shadow)
+      if(i%11===0)box(u,y-5,2,2,lit)
+      if(i%8===0&&natural)ivy(a,u,y+4+v,5+i%9,i)
+    }
+    box(left,y-4,len,1,edge)
+    if(phase>.68&&index%2){
+      box(left,y-7,len,1,ink)
+      for(let u=left;u<right;u+=12)box(u,y-8,2,4,trim)
+    }
+  }
+  ctx.save()
+  const horizon=Math.round(h*(suspended ? .55:.76))
+  const farCount=Math.ceil(w/14)
+  ctx.globalAlpha=.43*clamp(phase*5)
+  for(let i=0;i<farCount;i++){
+    const x=Math.floor((i+.5)*w/farCount)
+    const rise=clamp(phase*1.48-.42*grain(i,11))
+    if(rise<=0)continue
+    const top=Math.round(horizon-rise*(horizon-h*(.04+.31*grain(22,i))))
+    block(x,top,horizon,6+i%3,i,true)
+    if(i%3)box(x,top-13,1,14,trim)
+    if(suspended){
+      for(let j=0;j<10;j++)box(x-7+j*.5,horizon+j,14-j,1,shadow)
+    }
+  }
+  // Anchor the high bridges to buttresses which are built from the outside in.
+  const count=2*Math.max(2,Math.round(w/96))
+  const step=w/count,r=Math.min(18,Math.floor(step*.32))
+  const plots=[]
+  ctx.globalAlpha=.9
+  for(let i=0;i<count;i++){
+    const x=Math.round((i+.5)*step)
+    const inset=1-Math.abs(2*x/w-1)
+    const start=.32*inset+.13*grain(i,78)
+    const local=clamp((phase-start)/(1-start))
+    const height=Math.round((horizon-h*(.048+.235*grain(8,i)))*local**.77)
+    if(height<12)continue
+    const top=horizon-height
+    const base=horizon+(suspended?Math.floor(grain(i,4)*h*.076):0)
+    const prev=plots[i-1]
+    if(prev){
+      for(const y of [.48,.29,.12]){
+        const v=Math.round(y*h)
+        if(Math.max(prev.top,top)+4<v)span(prev.x,x,v,i)
+      }
+    }
+    plots[i]={x,top}
+    const levelWidth=r-Math.floor(grain(5,i)*4)
+    block(x,top,base,levelWidth,i,false)
+    if(local>.5){
+      const side=i%2?1:-1
+      const v=Math.round(top+height*.32)
+      block(x+side*r,v,base,Math.ceil(r*.54),i+11,false)
+    }
+    if(suspended){
+      const d=Math.floor(r*1.55)
+      box(x-d,base-2,d*2,5,ink)
+      box(x-d,base-1,d*2,1,trim)
+      for(let j=0;j<d;j++){
+        const dx=Math.round(d*Math.sqrt(1-j/d))
+        box(x-dx,base+3+j,dx*2,1,shadow)
+        if(j%5===0)box(x-dx,base+3+j,dx*2,1,stone)
+      }
+      if(sky){
+        for(let j=-d;j<d;j+=6)ivy(a,x+j,base,8+Math.floor(grain(i,j)*15),j)
+        box(x-r,base,2,d*2,'#bcfffdb5')
+      }else{
+        for(let j=-d;j<d-3;j+=5)box(x+j,base+6,4,9,'#5877b5')
+        box(x,base+d,1,8,lit)
+      }
+    }
+    if(natural&&local>.32){
+      const colors=era==='sakura'?['#813659','#bd416d','#ea6990','#ff9cb1','#ffe0bf']:['#0e4240','#176454','#278458','#73b843','#cce877']
+      for(let j=-2;j<=2;j++)foliage(a,x+j*8,top+4+Math.abs(j)*2,7,colors,j+i*5)
+    }
+  }
+  ctx.globalAlpha=clamp(phase*2)
+  // Keep the numerals readable without a hard-edged panel.
+  ctx.translate(w/2,h*.31)
+  ctx.scale(w,h)
+  const haze=ctx.createRadialGradient(0,0,.05,0,0,.53)
+  haze.addColorStop(0,'#0e122ccc')
+  haze.addColorStop(.55,'#15193996')
+  haze.addColorStop(1,'#1a214000')
+  ctx.fillStyle=haze
+  ctx.fillRect(-.5,-.31,1,1)
+  ctx.restore()
+}
