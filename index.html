@@ -156,6 +156,7 @@ body.winner{--accent:#a15717}
 </dialog>
 <script src="worlds.js"></script>
 <script src="events.js"></script>
+<script src="closeup.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 // Each empty slot stays locked until it is given an era and its own landscape.
@@ -556,6 +557,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   if(era==='sky'){
     highCity(tools)
     skyKingdom(tools,night,level)
+    nearBank(tools)
     return
   }
   const offset=Math.round(lift*h*.65)
@@ -742,6 +744,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     if(lift>.08)orbitalCity(tools,lift)
     elevator(tools,lift)
   }
+  if(era)nearBank(tools)
 }
 // A second canvas keeps the scenery still while the tiny sprites move.
 const life=$('life'),fx=life.getContext('2d')
@@ -907,6 +910,7 @@ function animate(){
         walkers(t,base+1,Math.round(span*1.65))
       }
     }
+    if(scene.activity.bank)fx.drawImage(scene.activity.bank,0,0)
     surprise(now,shore)
     const seconds=elapsed()/1000
     if(p>=.06||secret?.kind==='sky')flyby(t,(state.past+elapsed())/1000)
