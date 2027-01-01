@@ -257,3 +257,29 @@ function shootingStar(x,y,u){
   }
   fx.globalAlpha=1
 }
+
+function skyLife(t,base,r,p){
+  const w=life.width,h=life.height
+  for(const side of [-1,1]){
+    for(let j=0;j<1+Math.floor(p*3);j++){
+      const x=Math.round(w/2+side*r*(.76-j*.16)),y=base-3
+      const length=Math.round((h-y)*(.84+.15*Math.sin(j*5+side)))
+      pixel(x-2,y,5,length,'#63edff77')
+      pixel(x-1,y,2,length,'#d7ffffbc')
+      for(let k=0;k<7;k++){
+        const v=(t*34+k*length/7)%length
+        pixel(x-2+k%4,y+v,1,4,'#ffffffaf')
+        pixel(x-4+k,y+length+Math.sin(t*3+k)*2,2,2,'#e8ffff')
+      }
+    }
+  }
+  for(let i=0;i<4+Math.floor(p*16);i++){
+    const a=i*2.4+t*.32
+    const x=w/2+r*Math.cos(a)*1.16,y=base+r*.11*Math.sin(a)-12-i%3*5
+    pixel(x,y,2,2,'#fffbc5')
+    if(Math.sin(t*3+i)>.6){
+      pixel(x-1,y,4,1,'#fffbc5')
+      pixel(x,y-1,1,4,'white')
+    }
+  }
+}

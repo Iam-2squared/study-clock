@@ -174,15 +174,6 @@ function cloud(a,x,y,r,c){
   a.disk(x+r,y+2,Math.ceil(r*.74),c)
   a.box(x-r,y,r*2,r,c)
 }
-function island(a,x,y,r){
-  const {box,ink}=a
-  for(let j=0;j<r*.7;j++){
-    const d=Math.round(r-j*1.4)
-    box(x-d,y+j,2*d+1,1,j<3?'#94e2ad':ink)
-    if(j>3)box(x-d,y+j,d,1,'#565794')
-  }
-  for(let i=0;i<3;i++)box(x+3*i,y+3,2,Math.round(r*(1.18+i*.2)),'#a6f4ffbd')
-}
 function toadstool(a,x,y,r,t,c){
   const {disk,box,lit,ink}=a
   box(x-r*.45,y-t,r,t,'#f8c58d')
@@ -243,18 +234,10 @@ function landscape(a){
       }
     }
   }
-  if(era==='sky'){
-    for(let j=0;j<w;j+=18)cloud(a,j,y-24-rand()*24,12,'#fff9ec')
-    for(let j=0;j<3+n;j++){
-      const u=Math.round(((j*.38+.17)%1)*w),v=y-55-Math.floor(15*Math.sin(j*2))
-      island(a,u,v,11+j%4)
-      spire(a,u,v,4,8+j%5+Math.floor(p*15),'#de617e','#c7c4ed')
-    }
-  }
   for(let k=0;k<2;k++){
     for(let j=0;j<w;j++){
       const top=Math.round(y-(h*(.105-.052*k)+8*Math.sin(j/15+k)+5*Math.cos(j/25)))
-      const tone=era==='egypt'?'#ca763d':era==='sky'?'#75b2c7':dark
+      const tone=era==='egypt'?'#ca763d':dark
       box(j,top,1,y-top,k?ink+'aa':tone+'88')
     }
   }
@@ -351,8 +334,8 @@ function dwelling(a,x,y,f,i){
     box(x-10,top,21,height,ink)
     dome(a,x,top,10)
     if(era==='frost')box(x-10,top,21,4,'#edffff')
-  }else if(era==='sky'||era==='dragon'){
-    spire(a,x,y,8,height,era==='sky'?'#ef717d':'#52d3c3',era==='sky'?'#c7b9e8':'#63488c')
+  }else if(era==='dragon'){
+    spire(a,x,y,8,height,'#52d3c3','#63488c')
     return
   }else{
     box(x-10,top,21,height,ink)
@@ -385,7 +368,6 @@ function garden(a,x,y,i){
     cloud(a,x-1,y-28,r-1,'#ffadce')
   }else if(era==='egypt')palm(x,y,23+i%14,ink)
   else if(era==='grove')toadstool(a,x,y,r,11,'#984d90')
-  else if(era==='sky')cloud(a,x,y-7,10,'#fff3e8')
   else if(era==='candy')sweet(a,x,y,8,'#ec477b')
   else if(era==='frost')pine(x,y,22+i%13,ink)
   else if(era==='mars'){
@@ -401,9 +383,7 @@ function garden(a,x,y,i){
 }
 function foreground(a){
   const {era,box,w,h,ink,shore}=a
-  if(era==='sky'){
-    for(let i=0;i<w+20;i+=16)cloud(a,i,h-10-6*Math.sin(i/18),14,'#fffbef')
-  }else if(era==='inferno'||era==='mars'){
+  if(era==='inferno'||era==='mars'){
     for(let i=0;i<w;i+=5)box(i,shore+5+i%18,4,1,era==='mars'?'#df6c45':'#ffec58')
   }else if(era==='egypt'){
     for(let x of [4,w-7])a.palm(x,h,Math.round(h*.28),ink)
@@ -413,22 +393,9 @@ function foreground(a){
 }
 // Larger landmarks have their own growth curve beyond the first row of houses.
 function landmark(a){
-  const {w,h,box,shore:y,ink,lit,era,progress:p}=a
-  const wide=Math.min(w/330,1),x=Math.round(w*.22),base=Math.round(y-20-p*14)
-  if(era==='sky'){
-    const r=Math.round(17+wide*34*p)
-    const ground=Math.round(h*(.69-.05*p))
-    island(a,x,ground,r)
-    box(x-r+3,ground-13,2*r-6,13,'#516991')
-    const count=1+Math.floor(wide*p*3)
-    for(let j=-count;j<=count;j++){
-      const cx=x+(r-5)*j/count
-      const size=Math.round(h*(.065+.081*p)*(1-.55*Math.abs(j)/count))
-      spire(a,cx,ground,5,size,'#f19a76','#e1def8')
-      box(cx-3,ground-size+4,3,Math.max(0,size-4),'#faf4dc')
-    }
-    for(const d of [-1,1]) cloud(a,x+r*d,ground+4,6,'#fbf4ee')
-  }else if(era==='egypt'){
+  const {w,box,shore:y,ink,era,progress:p}=a
+  const x=Math.round(w*.22),base=Math.round(y-20-p*14)
+  if(era==='egypt'){
     const sx=Math.round(w*.69),sy=Math.round(y-19-22*p)
     const gold='#ffcf75',orange='#e79342',blue='#1c5168'
     box(sx-30,sy,60,y-sy,'#b55d32')
@@ -599,4 +566,184 @@ function orbitalCity(a,lift){
   box(cx-span,base-3,2*span,10,ink)
   box(cx-span,base-3,2*span,2,'#e0edff')
   for(let x=cx-span;x<cx+span-3;x+=6)box(x,base+2,3,2,lit)
+}
+
+// Sky Castle has no shoreline. A ring of hanging gardens grows around a living tree.
+function skyLayout(w,h,p){
+  const base=Math.round(h*.798)
+  const r=Math.round(Math.min(w*.37,h*.43)*(.34+.66*p**.68))
+  return {base,r}
+}
+function skyKingdom(a,night,level){
+  const {w,h,box,disk,ink,lit,rand,progress:p,stage}=a
+  const {base,r}=skyLayout(w,h,p)
+  const x=Math.round(w/2),deep='#163c57',gold='#f2ba65'
+  const tone=(color,dark)=>blend(color,dark,night*.78)
+  const white=tone('#fff8df','#abb1df'),stone=tone('#e9ce92','#6169a1')
+  const shade=tone('#898c83','#333968'),roof=tone('#239c9e','#266384')
+  const leaves=['#19485b','#176458','#2a9261','#6fb944','#c0dc58']
+  const cloudBank=(y,size,c)=>{
+    for(let j=-8;j<w+size;j+=size){
+      const v=y+Math.round((rand()-.5)*size*1.6)
+      cloud(a,j,v,Math.floor(size*(.65+rand()*.64)),c)
+      box(j-size,v,2*size,h-v,c)
+    }
+  }
+  cloudBank(base+8,19,tone('#b9e8f4','#6177ad'))
+  cloudBank(base+22,14,tone('#fff5db','#819bc5'))
+  cloudBank(base+38,19,tone('#86cde5','#4c649e'))
+
+  function bough(u,v,size){
+    for(let j=0;j<4;j++){
+      const d=Math.max(1,size-Math.floor(size*j/6))
+      disk(u-j,v-Math.ceil(j*size*.24),d,leaves[j])
+    }
+    box(u-3,v-size-1,4,2,leaves[4])
+    box(u+2,v-size+1,2,1,leaves[4])
+  }
+  function turret(u,v,size,d){
+    const top=v-size
+    box(u-d-1,top,2*d+3,size,ink)
+    box(u-d,top,2*d+1,size-1,stone)
+    box(u+1,top,d,size-1,shade)
+    disk(u,top,d+1,ink)
+    disk(u,top,d,roof)
+    box(u-2,top-d+1,2,d,'#84e2bb')
+    box(u-d-2,top,2*d+5,3,ink)
+    box(u-d-1,top,2*d+2,1,white)
+    box(u,top-d-6,1,5,ink)
+    box(u,top-d-7,2,3,gold)
+    if(d>3)box(u+1,top-d-6,6,3,'#ee7350')
+    for(let j=top+5;j<v-3;j+=7){
+      box(u-2,j,4,5,ink)
+      box(u-1,j+1,2,3,lit)
+    }
+  }
+  function arcade(cx,y,width,height){
+    for(let j=-width;j<=width;j++){
+      const k=Math.round(4*(j/width)**2)
+      box(cx+j,y-k+1,1,height,ink)
+      box(cx+j,y-k+2,1,height-3,j>width*.46?shade:stone)
+      box(cx+j,y-k,1,2,white)
+      box(cx+j,y-k-2,1,2,leaves[2])
+      if(j%6===0)box(cx+j,y-k-4,4,2,leaves[3])
+      if(j%7===0)box(cx+j,y-k+height-3,4,1,shade)
+    }
+    for(let j=0;j<width-4;j+=10){
+      for(const side of j?[-1,1]:[1]){
+        const u=cx+side*j,v=y-Math.round(4*(j/width)**2)
+        disk(u,v+6,3,shade)
+        box(u-3,v+6,7,height-7,shade)
+        box(u-2,v+5,5,height-6,deep)
+        box(u-1,v+6,2,height-8,lit)
+        if(j%30===10)box(u+4,v-1,2,7,leaves[1])
+      }
+    }
+  }
+  // A staggered archipelago develops at several distances, clear of the clock.
+  const pairs=Math.max(2,Math.floor(w/98))
+  const lastIsland={}
+  for(let i=0;i<pairs*2;i++){
+    const side=i%2?1:-1,k=Math.floor(i/2)
+    const start=i<2?0:(i-1)/(pairs*2)*.93
+    if(p<start)continue
+    const age=clamp((p-start)/.48),d=Math.round(8+age*(7+i%4))
+    const u=Math.round(x+side*(.435-.26*k/pairs)*w)
+    const v=Math.round(h*(.54+((k*5+i%2*3)%7)*.031))
+    if(age>.34&&lastIsland[side]){
+      const [px,py]=lastIsland[side]
+      const length=Math.abs(u-px)
+      for(let j=0;j<length;j++){
+        const bx=px-side*j,by=py+(v-py)*j/length+Math.sin(j/length*Math.PI)*9
+        box(bx,by,1,3,ink)
+        box(bx,by-4,1,1,gold)
+        if(j%5===0)box(bx,by-4,1,5,ink)
+      }
+    }
+    lastIsland[side]=[u,v]
+    for(let j=0;j<d;j++){
+      const width=d-j
+      box(u-width,v+j,2*width+1,1,ink)
+      box(u-width,v+j,width,1,shade)
+    }
+    box(u-d,v-2,d*2,3,leaves[2])
+    if(age>.23)turret(u,v-2,Math.floor(9+age*16),3)
+    if(age>.67)turret(u+side*9,v,12,3)
+    bough(u-4*side,v-4,4)
+    if(age>.4)box(u-5,v,2,d*2,'#c6ffffaa')
+  }
+  // Hanging rock, exposed roots and a luminous heart.
+  const depth=Math.round(Math.min(r*.54,h*.144))
+  for(let j=0;j<depth;j++){
+    const d=Math.floor(r*Math.sqrt(1-j/depth)*(1-.35*j/depth))
+    box(x-d,base+j,2*d+1,1,deep)
+    box(x-d,base+j,Math.round(d*.64),1,ink)
+    if(j%6===0)box(x-d,base+j,2*d+1,1,'#52767c')
+  }
+  for(let i=-6;i<=6;i++){
+    for(let j=0;j<depth*(1.14-.11*Math.abs(i));j++){
+      const u=x+Math.round(r*i*.14*(1-j/depth*.58)+3*Math.sin(j*.17+i))
+      box(u,base+j,3,2,i%2?'#89583a':'#563943')
+      box(u,base+j,1,2,'#ca9053')
+    }
+  }
+  const core=base+Math.round(depth*.64)
+  disk(x,core,9,ink)
+  disk(x,core,7,'#197f9b')
+  jewel(a,x,core,6,'#5ffff1')
+  // Grow the crown and winding trunk independently from the masonry.
+  const height=Math.round(Math.min(h*.265,144)*(.47+.53*p**.61))
+  const crown=base-height+Math.round(height*.22)
+  const spread=Math.round(Math.min(r*.54,height*.79))
+  for(let i=-4;i<=4;i++){
+    const length=base-crown
+    for(let j=0;j<length;j++){
+      const u=x+Math.round(i*(.8+spread*.19*(j/length)**4)+Math.sin(j*.16+i)*3)
+      box(u-3,base-j,6,2,'#573a37')
+      box(u-2,base-j,2,1,'#ae693b')
+    }
+  }
+  for(let j=0;j<base-crown;j++){
+    const u=x+Math.round(3*Math.sin(j*.16))
+    box(u-4,base-j,3,1,'#96523d')
+    box(u-3,base-j,1,1,'#da8951')
+    if(j%11<5)box(u+4,base-j,2,1,leaves[1])
+  }
+  for(let row=0;row<3;row++){
+    const d=spread*(1-row*.24)
+    const size=Math.max(4,Math.round(height*.107))
+    for(let i=-6;i<=6;i++){
+      const u=x+Math.round(d*i/6)
+      const v=crown+Math.round(height*(.11-row*.1+.078*(i/6)**2)+3*Math.sin(i*17+row))
+      bough(u,v,size+Math.abs((i*5+row)%4))
+    }
+  }
+  for(let i=0;i<Math.floor(p*70);i++){
+    const u=x+Math.sin(i*2.31)*spread*.93,v=crown+Math.sin(i*7.3)*height*.13
+    box(u,v,2,2,i%2?'#ffe393':'#ff9972')
+  }
+  const tiers=1+Math.floor(3.99*p**.74)
+  for(let i=tiers-1;i>=0;i--){
+    const width=Math.round(r*(1-i*.18))
+    const y=base-10-10*i
+    const count=Math.min(Math.max(0,1+level),Math.floor(width/14))
+    for(let j=0;j<count;j++){
+      const side=j%2?1:-1
+      const u=x+side*Math.round(width*(.82-.56*Math.floor(j/2)/Math.ceil(count/2)))
+      if(stage>=2&&j%3===1)continue
+      turret(u,y,Math.round(7+(j*9%13)+p*11),3+j%3)
+    }
+    arcade(x,y,width,12)
+  }
+  for(let i=-r+4;i<r;i+=8){
+    if(Math.abs(i)<9)continue
+    bough(x+i,base-1,3+Math.abs(i%3))
+    if(i%3===0)box(x+i,base,2,6+Math.abs(i%7),leaves[2])
+  }
+  disk(x,base-5,6,ink)
+  box(x-6,base-5,13,6,ink)
+  disk(x,base-5,4,lit)
+  box(x-4,base-5,9,5,lit)
+  if(stage===3)for(let i=-2;i<=2;i++)peak(a,x+i*11,base,5,13,'#ff6027','#ffcf5d')
+  cloudBank(h+5,11,tone('#fff9e9','#acbfe8'))
 }

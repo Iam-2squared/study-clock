@@ -549,6 +549,10 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     for(let j=0;j<12;j++)box(x-8+rand()*16,y-rand()*14,1,2,'#ffcd6e')
   }
   const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm}
+  if(era==='sky'){
+    skyKingdom(tools,night,level)
+    return
+  }
   const offset=Math.round(lift*h*.65)
   if(lift)drawOrbit(tools,lift)
   ctx.save()
@@ -574,7 +578,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       }
     }
   }
-  if(era!=='sky')districts(tools)
+  districts(tools)
   if(medieval&&progress>=.04)fortress(tools)
   if(ancient&&progress>.025)stoneCircle(tools)
   if(medieval||ancient){
@@ -707,7 +711,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     box(0,shore+i,w,1,realm?realm.water:modern?'#0f245f77':ancient?'#5e253977':'#34295799')
     for(let j=0;j<w/24;j++)box(rand()*w,shore+i,Math.ceil(rand()*10),1,rand()<.2?(modern?'#87dfff99':'#ffa98288'):'#21193388')
   }
-  if(era!=='sky')waterfront(tools)
+  waterfront(tools)
   if(realm)foreground(tools)
   else if(ancient){
     for(const x of [6,w-10])palm(x,h+5,Math.round(h*.31),'#201724')
@@ -817,7 +821,7 @@ $('sky').onclick=event=>{
     const body=orbit(second,moon,state.era==='modern'?ascent(scene.progress):0)
     return body.y<.72&&Math.hypot((x-body.x)*life.width,(y-body.y)*life.height)<life.height*(moon ? .066 : .09)
   })
-  const kind=tappedSky?'sky':y>.835?'lake':y>.64?'town':'star'
+  const kind=tappedSky?'sky':y>.835&&state.era!=='sky'&&!(state.era==='modern'&&ascent(scene.progress)>.08)?'lake':y>.64?'town':'star'
   const start=performance.now()
   starTaps=tappedSky?(start-lastTap<850?starTaps+1:1):0
   lastTap=start
@@ -867,10 +871,19 @@ function animate(){
   let fast=false
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
-    if(lift<=.08)walkers(t,shore+Math.round(lift*h*.65),Math.round(w*(.28+.57*scene.progress)))
-    else{
-      const {base,span}=orbitLayout(w,h,lift)
-      walkers(t,base+1,Math.round(span*1.65))
+    const p=scene.progress
+    if(state.era==='sky'){
+      const {base,r}=skyLayout(w,h,p)
+      skyLife(t,base,r,p)
+      walkers(t,base+2,Math.round(r*1.53))
+    }else{
+      if(lift<=.08){
+        const ground=shore+Math.round(lift*h*.65)
+        walkers(t,ground,Math.round(w*(.28+.57*p)))
+      }else{
+        const {base,span}=orbitLayout(w,h,lift)
+        walkers(t,base+1,Math.round(span*1.65))
+      }
     }
     surprise(now,shore)
     const seconds=elapsed()/1000
