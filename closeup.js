@@ -17,7 +17,7 @@ const materials={
 }
 
 function nearBank(a){
-  const {w,h,era,progress:p,activity,night}=a
+  const {w,h,era,progress:p,activity}=a
   if(p<.055||!activity)return
   const canvas=activity.bank=document.createElement('canvas')
   canvas.width=w
@@ -36,7 +36,6 @@ function nearBank(a){
   const [ink,wall,wood,light,paint]=materials[era]
   const garden={box,disk},shine=blend(wood,'#fff1ba',.58)
   const blueprints=era==='modern'||era==='mars'
-  const vine=['#113533','#1a6448','#3e904d','#92bb46','#eade83']
   const ground=h-Math.round(Math.min(h*.043,20))
   const length=Math.min(156,Math.floor(w*.335))
   function lantern(x,y){
@@ -200,10 +199,124 @@ function nearBank(a){
     }
     if(age>.48&&!blueprints)ivy(garden,35,top,Math.floor(age*19),8)
   }
+  function workshop(age){
+    // Keep the hoist until there is enough material to finish a workshop.
+    if(age<.17){
+      box(6,-30,7,30,ink)
+      box(7,-30,2,30,wood)
+      box(3,-33,34,4,ink)
+      box(4,-33,31,1,shine)
+      for(let i=0;i<15;i++)box(12+i,-15-i,2,3,wall)
+      box(31,-30,1,14,ink)
+      lantern(31,-14)
+      return
+    }
+    const top=-20-Math.floor(age*24)
+    const center=19
+    const observatory=era==='sky'||blueprints
+    const mill=era==='medieval'||era==='grove'||era==='frost'
+    const festival=era==='candy'||era==='sakura'
+    box(0,top,37,-top,ink)
+    for(let y=top+2;y<-3;y+=5){
+      box(0,y,35,4,wall)
+      box(0,y,35,1,wood)
+      for(let i=(y-top)%2*6;i<35;i+=11)box(i,y,1,4,ink)
+    }
+    for(let u=4;u<=30;u+=13){
+      box(u,top,3,-top,ink)
+      box(u,top+1,1,-top-1,wood)
+    }
+    window(4,-15,2)
+    window(22,-15,1)
+    if(age>.59){
+      window(4,top+4,1)
+      window(22,top+4,2)
+    }
+    box(0,top,42,4,ink)
+    box(0,top,42,1,shine)
+    if(observatory){
+      for(let j=0;j<18;j++){
+        const d=Math.floor(Math.sqrt(324-j*j))
+        box(center-d,top-1-j,2*d,1,ink)
+        box(center-d+1,top-1-j,Math.max(0,2*d-2),1,paint)
+        box(center-d+2,top-1-j,Math.floor(d*.41),1,wall)
+        for(const k of [-.5,.42])box(center+k*d,top-1-j,1,1,shine)
+      }
+      box(0,top-4,40,3,ink)
+      box(1,top-4,37,1,wood)
+      for(let i=3;i<39;i+=4)box(i,top-3,2,1,light)
+      if(era==='sky'){
+        ivy(garden,4,top,18,3)
+        planter(29,0,1)
+      }else for(let k=0;k<3;k++)box(9+7*k,-5,5,2,light)
+      activity.instrument={kind:'scope',top}
+    }else if(mill){
+      roof(top)
+      if(era==='grove')for(let i=0;i<5;i++)ivy(garden,5+i*6,top,6+i*2,i)
+      activity.instrument={kind:'wheel',top}
+    }else if(festival){
+      roof(top)
+      for(let i=0;i<3;i++){
+        const x=5+i*13,y=top+10+i%2*4
+        box(x,top,1,12,ink)
+        disk(x,y,6,ink)
+        disk(x,y,5,era==='candy'?['#68d1d0','#ff8797','#edb747'][i]:'#ff4f38')
+        for(let k=-3;k<=3;k+=3)box(x-4,y+k,9,1,'#a73550')
+        box(x-2,y-3,2,6,light)
+        box(x,y+5,1,5,wood)
+      }
+      const colors=era==='sakura'?blossom:['#84295b','#be4c85','#da77b9','#ffa5cc','#fff3d6']
+      for(let j=0;j<6;j++)foliage(garden,j*6,top-15-Math.round(Math.sin(j)*4),6,colors,j)
+      if(age>.55)awning(garden,17,-11,paint)
+    }else if(era==='egypt'||era==='ancient'){
+      for(let i=0;i<4;i++){
+        box(0,top-5*i-5,40-i*3,5,ink)
+        box(0,top-5*i-5,39-i*3,2,wood)
+        for(let j=2;j<36-i*3;j+=5)box(j,top-5*i-3,2,2,j%2?paint:light)
+      }
+      if(era==='egypt'){
+        // Gilded guardian, striped collar and inlaid eyes.
+        for(const d of [-1,1])peak(garden,16+d*6,top-31,4,11,ink,wood)
+        disk(16,top-28,9,ink)
+        for(const d of [-1,1]){
+          box(14+d*4,top-30,5,2,light)
+          box(16+d*4,top-30,1,2,ink)
+        }
+        box(15,top-26,3,2,wood)
+        box(5,top-22,23,2,shine)
+        for(let i=7;i<28;i+=4)box(i,top-21,2,2,paint)
+      }else{
+        for(let i=0;i<3;i++){
+          const u=4+i*10,v=top-22-i%2*5
+          box(u,v-12,8,14,ink)
+          box(u+1,v-11,6,10,wall)
+          box(u+2,v-9,4,2,light)
+          box(u+3,v-8,2,3,ink)
+          box(u+2,v-3,4,1,wood)
+        }
+      }
+    }else{
+      // Glass-fronted hatchery, forge or reef pool.
+      const cy=top+13
+      for(const r of [17,15,13,12])disk(center,cy,r,r===15?wood:r===12?paint:ink)
+      for(let k=0;k<12;k++)box(center+14*Math.cos(k*Math.PI/6),cy+14*Math.sin(k*Math.PI/6),2,2,shine)
+      box(11,cy-8,5,2,light)
+      box(9,cy-6,2,3,light)
+      if(era==='dragon')jewel(garden,center,cy,9,light)
+      if(era==='inferno'){
+        box(3,top-18,8,19,ink)
+        for(let j=0;j<4;j++)box(3,top-j*5,8,2,wood)
+      }
+      activity.instrument={kind:era,top}
+    }
+    if(age>.72)lantern(37,top+9)
+    if(age>.88)planter(39,0,8)
+  }
+  activity.quay={y:ground,left:0,age:0}
   for(let side=0;side<2;side++){
     const age=clamp((p-(side ? .094:.055))/(side ? .906:.945))
     if(!age)continue
-    const end=Math.round(Math.min(length,12+length*(age**.6)))
+    const end=Math.round(Math.min(length,12+length*(age**.46)))
     ctx.save()
     ctx.translate(side?w:0,ground)
     ctx.scale(side?-1:1,1)
@@ -212,16 +325,9 @@ function nearBank(a){
     if(end>=28)crate(14,0)
     if(end>=40){
       if(!side)shop(age)
-      else{
-        box(6,-30,7,30,ink)
-        box(7,-30,2,30,wood)
-        box(3,-33,34,4,ink)
-        box(4,-33,31,1,shine)
-        for(let i=0;i<15;i++)box(12+i,-15-i,2,3,wall)
-        box(31,-30,1,14,ink)
-        lantern(31,-14)
-      }
+      else workshop(age)
     }
+    if(!side)Object.assign(activity.quay,{left:end,age})
     if(end>57)planter(end-9,0,side)
     if(end>77){
       crate(51,0)
@@ -242,4 +348,92 @@ function nearBank(a){
     activity.site('near'+side,side?w-end+8:end-8,ground-13,Math.floor(end/10))
     ctx.restore()
   }
+}
+
+// Large sprites on the near bank move more slowly than the distant foot traffic.
+function bankLife(t){
+  const {bank,quay,instrument}=scene.activity
+  if(!bank)return
+  fx.drawImage(bank,0,0)
+  if(scene.stage===3)return
+  const {world:era,progress:p}=scene
+  const [ink,wall,wood,light,paint]=materials[era]
+  fx.save()
+  fx.translate(0,quay.y)
+  if(quay.left>=40){
+    const blink=t%5>4.74,hand=Math.round(2*Math.sin(t*2))
+    const x=15+Math.round(6*Math.sin(t*.5))
+    sprite(['...ddddd...','..dfffffd..','.dfffffff..','.dsfsfsfsd.','.dsssssssd.','.dsbsssbsd.','..sssssss..','...sssss...','..pppwwpp..','.ppwwwwwpp.','pppwwgwwppp','..pwwwwwp..'],x-5,-18,
+      {d:ink,f:wood,s:'#ffbf8c',b:blink?'#ee9666':ink,p:paint,w:'#ffeac3',g:'#e97838'})
+    pixel(x-6,-9+hand,2,3,'#ffbf8c')
+    pixel(x+5,-9-hand,2,3,'#ffbf8c')
+    pixel(x-4,-18,9,2,light)
+    pixel(x-2,-20,5,2,paint)
+    if(p>.34){
+      const v=-22-18*Math.floor(quay.age*2.15)
+      for(let i=0;i<5;i++){
+        const k=(t*6+i*4)%20
+        fx.globalAlpha=.47*(1-k/20)
+        pixel(8+Math.cos(k*.4+t)*2,v-22-k,3+Math.floor(k/4),3,'#ffefdd')
+      }
+      fx.globalAlpha=1
+    }
+  }
+  if(quay.left>62){
+    const x=quay.left-22
+    sprite(['d...d.....','dddddd....','gdddgg....','gwbwbg....','.gggggggg.','..ggggggg.','..wgwggwg.'],x,-7,{d:'#b65b33',g:'#ffb14f',w:'#ffe9ac',b:ink})
+    for(let i=0;i<6;i++)pixel(x+9+Math.sin(t*2+i*.48)*2,-2-i,2,1,i===5?light:wood)
+  }
+  if(instrument){
+    fx.translate(life.width-19,instrument.top)
+    const {kind}=instrument
+    if(kind==='scope'){
+      fx.translate(0,-12)
+      fx.scale(-1,1)
+      fx.rotate(-.48+.19*Math.sin(t*.4))
+      pixel(-13,-4,35,9,ink)
+      pixel(-12,-3,33,7,wood)
+      pixel(-10,-2,30,2,light)
+      pixel(2,-5,2,11,ink)
+      pixel(18,-7,6,15,ink)
+      pixel(19,-6,3,13,wood)
+      pixel(23,-5,2,11,'#67f5fb')
+      pixel(24,-3,1,4,'white')
+      pixel(-13,-2,6,5,ink)
+      pixel(-2,-2,5,5,ink)
+      pixel(-1,-1,3,3,light)
+    }else if(kind==='wheel'){
+      fx.translate(-1,Math.floor(-instrument.top*.6))
+      const r=Math.min(18,Math.round(-instrument.top*.49))
+      for(let i=0;i<12;i++){
+        const angle=i*Math.PI/6+t*.32
+        const dx=Math.cos(angle),dy=Math.sin(angle)
+        for(let j=0;j<r;j++)pixel(j*dx,j*dy,2,2,j%4?wall:wood)
+        for(let j=0;j<9;j++){
+          const u=angle+j*Math.PI/54
+          pixel(Math.cos(u)*r,Math.sin(u)*r,3,3,ink)
+          pixel(Math.cos(u)*(r-1),Math.sin(u)*(r-1),2,2,wood)
+        }
+        pixel(dx*(r+1),dy*(r+1),3,3,paint)
+        pixel(dx*(r+1),dy*(r+1),2,1,light)
+      }
+      pixel(-3,-3,8,8,ink)
+      pixel(-2,-2,6,6,wood)
+      pixel(0,0,2,2,light)
+    }else if(kind==='atlantis'){
+      for(let j=0;j<3;j++){
+        const x=5*Math.sin(t+j*3)
+        sprite(['y.yyy..','yyyyyyb','y.yyy..'],x-3,7+5*j+Math.cos(t+j),{y:j===1?light:'#ff9867',b:ink})
+      }
+    }else if(kind==='inferno'){
+      for(let j=-7;j<=7;j++){
+        const height=10+Math.sin(t*5+j)*3-Math.abs(j)*.7
+        pixel(j,20,1,-Math.floor(height),'#ff691f')
+        pixel(j,20,1,-Math.floor(height*.55),light)
+      }
+    }else if(kind==='dragon'){
+      for(let i=0;i<7;i++)pixel(Math.cos(t+i)*8,13+Math.sin(t+i)*9,2,2,light)
+    }
+  }
+  fx.restore()
 }

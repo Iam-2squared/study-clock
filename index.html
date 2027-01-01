@@ -890,6 +890,7 @@ function animate(){
     if(body.y<=.42&&scene.progress<.31)portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
   }
   let fast=false
+  if(state.era&&scene.stage===3)bankLife(t)
   if(state.era&&$('alarm').hidden){
     atmosphere(t)
     constructionLife(t,now)
@@ -910,7 +911,7 @@ function animate(){
         walkers(t,base+1,Math.round(span*1.65))
       }
     }
-    if(scene.activity.bank)fx.drawImage(scene.activity.bank,0,0)
+    bankLife(t)
     surprise(now,shore)
     const seconds=elapsed()/1000
     if(p>=.06||secret?.kind==='sky')flyby(t,(state.past+elapsed())/1000)
