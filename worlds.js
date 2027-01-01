@@ -747,3 +747,199 @@ function skyKingdom(a,night,level){
   if(stage===3)for(let i=-2;i<=2;i++)peak(a,x+i*11,base,5,13,'#ff6027','#ffcf5d')
   cloudBank(h+5,11,tone('#fff9e9','#acbfe8'))
 }
+
+// A world-specific monument rises above the new districts, to one side of the timer.
+function monument(a){
+  const {w,h,era,shore,progress:p,box,disk,ink,lit}=a
+  if(p<.085||era==='modern')return
+  const east=['medieval','dragon','grove','sakura','frost','egypt'].includes(era)
+  const narrow=w<h*1.58
+  const margin=narrow ? .19:.145
+  const x=Math.round(w*(east?1-margin:margin))
+  const r=Math.round(Math.min(w*.105,h*(narrow ? .079:.099))*(.34+.66*p))
+  const clearance=era==='medieval'?2.7:['ancient','dragon','frost'].includes(era)?2:1.5
+  const rise=Math.min(h*(narrow ? .38:.42),shore-h*.435-r*clearance)
+  const y=shore-Math.round((narrow?rise:h*.4)*(.26+.74*p**.77))
+  const gold='#ffc655',ivory='#fff5c6'
+  function column(u,top,d,stone,trim){
+    box(u-d-1,top,2*d+3,shore-top,ink)
+    box(u-d,top,d+2,shore-top,stone)
+    box(u-d+1,top,2,shore-top,trim)
+    for(let j=top;j<shore;j+=12){
+      box(u-d-2,j,2*d+5,3,ink)
+      box(u-d-1,j,2*d+3,1,trim)
+      box(u,j+4,2,5,lit)
+    }
+  }
+  function rays(cx,cy,count,inner,outer,color){
+    for(let i=0;i<count;i++){
+      const angle=2*Math.PI*i/count
+      for(let j=inner;j<outer;j++){
+        box(cx+Math.cos(angle)*j,cy+Math.sin(angle)*j,2,2,color)
+      }
+    }
+  }
+  if(era==='ancient'){
+    // Terraced observatory crowned by a sun gate.
+    for(let j=0;j<shore-y;j+=9){
+      const d=Math.floor(r*.58+j*.43)
+      box(x-d,y+j,2*d,9,ink)
+      box(x-d,y+j,d,8,'#ac5141')
+      box(x-d-2,y+j,2*d+4,2,'#ee9853')
+      box(x-4,y+j,8,9,'#7e4042')
+      for(let k=0;k<3;k++)box(x-4,y+j+k*3,8,1,'#ffb558')
+    }
+    disk(x,y-r+4,r,ink)
+    disk(x,y-r+4,r-3,'#c26845')
+    rays(x,y-r+4,12,r*.57,r-2,gold)
+    disk(x,y-r+4,Math.round(r*.57),ink)
+    jewel(a,x,y-r+4,Math.round(r*.46),'#4dffce')
+  }else if(era==='medieval'){
+    column(x,y-r,r,'#87537b','#d27a77')
+    for(let i=-1;i<=1;i++){
+      spire(a,x+i*r,y+r,Math.round(r*.23),Math.round(r*(2.86-.54*Math.abs(i))),'#ff8459','#a46a84')
+    }
+    disk(x,y,r,ink)
+    disk(x,y,r-2,gold)
+    disk(x,y,r-4,'#44366c')
+    rays(x,y,12,r*.61,r-4,ivory)
+    // The dial follows the same 20-minute day as the sun and moon.
+    for(const speed of [2,24]){
+      const angle=a.second*Math.PI*speed/600-Math.PI/2
+      for(let j=0;j<r*(speed===2 ? .47:.72);j++)
+        box(x+j*Math.cos(angle),y+j*Math.sin(angle),2,2,speed===2?ivory:gold)
+    }
+    disk(x,y,3,'#ef7763')
+    for(const d of [-1,1])spire(a,x+d*r,y+2*r,5,r,'#e6637b','#775276')
+  }else if(era==='dragon'){
+    const v=y+Math.round(r*1.25)
+    for(let j=-2;j<=2;j++){
+      const u=x+Math.round(j*r*.58)
+      spire(a,u,shore-9,5,shore-v+Math.abs(j)*8,'#69ebd3','#8353a9')
+      jewel(a,u,v-19-Math.abs(j)*8,Math.max(4,r-10*Math.abs(j)),'#55efdd')
+    }
+    disk(x,y-r,r+4,'#98fffa26')
+    jewel(a,x,y-r,r,'#24edc4')
+    jewel(a,x-1,y-r,Math.floor(r*.58),'#b2ffff')
+    rays(x,y-r,8,r+2,r+6,ivory)
+  }else if(era==='mars'){
+    const d=Math.floor(1.36*r)
+    column(x,y,d,'#ba746b','#ebae98')
+    disk(x,y,d,ink)
+    disk(x,y,d-2,'#3682a2')
+    disk(x,y,d-5,'#64c7c2')
+    for(let j=-3;j<=3;j++){
+      const u=x+Math.round(d*j*.25),height=Math.round(d*(.55-.12*Math.abs(j)))
+      box(u-1,y-height,3,height,'#70413f')
+      disk(u,y-height,Math.round(d*.23),j%2?'#1b9662':'#7fc946')
+      disk(u-2,y-height-2,Math.round(d*.11),'#d3f68d')
+    }
+    for(let i=0;i<d;i++){
+      const width=Math.round(Math.sqrt(d*d-i*i))
+      box(x-width,y+i,2*width+1,1,i%6?'#1e4857':'#50ae86')
+      if(i%6===2)for(let j=3-width;j<width;j+=6)box(x+j,y+i,3,2,lit)
+    }
+    box(x-d-2,y,2*d+5,6,ink)
+    box(x-d-1,y,2*d+3,2,'#f2e6c1')
+    box(x-d*.45,y-d*.74,d*.51,2,'#ebffff')
+    for(const side of [-1,1]){
+      column(x+side*(d+7),y-4,3,'#b34341',ivory)
+      peak(a,x+side*(d+7),y-4,4,11,'#f34c33','#ffc264')
+    }
+  }else if(era==='egypt'){
+    const u=Math.round(w*.23)
+    const size=shore-y
+    peak(a,u,shore,Math.round(size*.76),size,'#ad5136','#f8b540')
+    peak(a,u,y+14,11,15,'#fbd34d',ivory)
+    for(let j=17;j<size;j+=6)box(u-j*.72,y+j,Math.floor(j*1.44),1,'#853e3477')
+    for(const d of [-1,1]){
+      const cx=x+d*r
+      column(cx,y,6,'#d57d3d',gold)
+      peak(a,cx,y,8,18,gold,ivory)
+    }
+    box(x-r,y+8,2*r,7,'#166886')
+    disk(x,y,r-2,'#b56235')
+    disk(x,y,r-4,gold)
+    for(let j=0;j<r*.5;j++){
+      const span=Math.round((r-4)*(1-(j/(r*.5))**2))
+      box(x-span,y-j,2*span,2*j+1,'#143d57')
+    }
+    disk(x,y,Math.floor(r*.35),'#47e2dc')
+    disk(x,y,Math.floor(r*.18),ink)
+  }else if(era==='inferno'){
+    for(let j=-1;j<=1;j+=2){
+      column(x+j*r,y,7,'#9e1530','#fc5b28')
+      for(let k=0;k<r*1.6;k++){
+        const u=x+j*(r+Math.sin(k/r*2)*7)
+        box(u-6+k*.1,y-k,Math.max(1,14-k*.27),1,ink)
+        box(u-3*j,y-k,2,2,'#f44524')
+      }
+    }
+    disk(x,y,r,ink)
+    disk(x,y,r-3,'#ee311d')
+    disk(x,y,r-6,'#ff8a10')
+    for(let j=-r;j<=r;j++){
+      const d=Math.max(0,Math.round((r-4-Math.abs(j))*.42))
+      box(x+j,y-(j/r)**2*7-d,1,2*d,ivory)
+    }
+    jewel(a,x,y,Math.floor(r*.52),ink)
+  }else if(era==='atlantis'){
+    const d=Math.floor(r*.68)
+    for(const j of [-1,1,0]){
+      const u=x+d*j,top=y+Math.abs(j)*13
+      column(u,top,5,'#30adbf','#9bffe8')
+      peak(a,u,top,7,19,'#df8230',gold)
+      if(j===0)jewel(a,u,top-18,7,ivory)
+    }
+    box(x-d-6,y+18,2*d+12,7,gold)
+    for(let j=0;j<2*r;j++){
+      const dx=Math.floor(r*Math.sin(j/r*Math.PI))
+      box(x+dx,y+j,2,2,'#9affed')
+      box(x-dx,y+j,2,2,'#9affed')
+    }
+  }else if(era==='sakura'||era==='grove'){
+    const cherry=era==='sakura'
+    for(let i=-3;i<=3;i++){
+      const v=y+Math.round(4*Math.abs(i)+6*Math.cos(i*3))
+      const u=x+Math.round(i*r*.42)
+      for(let j=0;j<shore-v;j++){
+        const dx=u+(x-u)*Math.min(1,j/(r*1.53))+Math.sin(j*.12)*3
+        box(dx-3,v+j,7,1,ink)
+        box(dx-2,v+j,2,1,'#aa5159')
+      }
+      if(cherry){
+        const d=Math.round(r*.48)
+        cloud(a,u,v,d,'#ae3c70')
+        cloud(a,u,v-5,d,'#ff86b5')
+        cloud(a,u-2,v-9,d-1,'#ffd1df')
+        box(u,v+d,1,12,ink)
+        disk(u,v+d+12,4,'#f04d44')
+        box(u-1,v+d+9,2,6,ivory)
+      }else{
+        toadstool(a,u,v+12,Math.floor(r*.54),19,i%2?'#ff6941':'#c34392')
+        for(let j=0;j<3;j++)box(u-4+j*4,v,2,4,lit)
+      }
+    }
+  }else if(era==='frost'){
+    for(let j=-3;j<=3;j++){
+      const cx=x+Math.round(j*r*.4),top=y+Math.abs(j)*Math.floor(r*.6)
+      column(cx,top,5,'#42ace1','#87f9ff')
+      peak(a,cx,top,7,Math.round(r*.86),'#55c4fd','#dfffff')
+      jewel(a,cx,top+4,6,lit)
+    }
+    rays(x,y-r,6,0,r*.7,'#deffff')
+    jewel(a,x,y-r,5,'#83f4ff')
+  }else if(era==='candy'){
+    column(x,y,Math.round(r*.4),'#ec5d79',ivory)
+    for(let j=0;j<shore-y;j+=8)box(x-r*.4,y+j,Math.floor(.8*r),3,'#fff1d5')
+    disk(x,y,r+2,ivory)
+    disk(x,y,r,'#fc4383')
+    for(let j=0;j<r;j++){
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4+j*.061
+        box(x+j*Math.cos(angle)-1,y+j*Math.sin(angle)-1,2+Math.floor(j*.15),2+Math.floor(j*.15),ivory)
+      }
+    }
+    disk(x,y,5,'#ffda5a')
+  }
+}

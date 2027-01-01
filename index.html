@@ -470,7 +470,8 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       disk(x-r*.35,y+r*.25,Math.round(r*.23),'#b7ddfa99')
       disk(x+r*.28,y-r*.4,Math.round(r*.13),'#b7ddfa99')
     }
-    if(canvas!==$('sky'))portrait(ctx,x,y,r,moon,0,false,false)
+    // Low celestial bodies may be hidden by towers. Paint their faces behind the skyline too.
+    if(canvas!==$('sky')||body.y>.42)portrait(ctx,x,y,r,moon,second,!!state.paused,finale!==null)
     ctx.globalAlpha=1
   }
   ctx.globalAlpha=(1-night*.78)*(1-lift)
@@ -548,7 +549,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     for(let j=0;j<9;j++)disk(x-j*j*.37,y-4-j*2,3+j,'#6a354364')
     for(let j=0;j<12;j++)box(x-8+rand()*16,y-rand()*14,1,2,'#ffcd6e')
   }
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm}
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second}
   if(era==='sky'){
     skyKingdom(tools,night,level)
     return
@@ -680,6 +681,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
     }
   }
   if(realm)landmark(tools)
+  if(era)monument(tools)
   const n=2*Math.floor((w/2-10)/26)+1
   for(let i=0;i<n;i++){
     const x=Math.round(w/2)+(i%2?1:-1)*Math.ceil(i/2)*26
@@ -866,7 +868,7 @@ function animate(){
   const lift=state.era==='modern'?ascent(scene.progress):0
   for(const moon of [false,true]){
     const body=orbit(scene.second,moon,lift)
-    portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
+    if(body.y<=.42)portrait(fx,w*body.x,h*body.y,bodyRadius(w,h,moon,scene.world),moon,t,!!state.paused,finale!==null)
   }
   let fast=false
   if(state.era&&$('alarm').hidden){
