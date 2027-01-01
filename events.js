@@ -109,16 +109,35 @@ function capsule(t,p){
   }
 }
 function airship(x,y,t){
-  for(let i=-10;i<=10;i++){
-    const d=Math.round(1.6*Math.sqrt(100-i*i))
-    pixel(x-d,y+i,2*d+1,1,Math.abs(i)>7?'#e37247':'#fff0a4')
-    for(const k of [-1,1])pixel(x+d*.42*k,y+i,3,1,'#cc4952')
+  const hull='#533447',brass='#de8242',cream='#fff4be'
+  for(let j=-9;j<=9;j++){
+    const d=Math.round(18*Math.sqrt(1-(j/9.2)**2))
+    pixel(x-d,y+j,2*d+1,1,hull)
+    pixel(x-d+1,y+j,2*d-1,1,j>5?brass:j>2?'#ffbb57':cream)
+    for(const k of [-1,1]){
+      pixel(x+k*d*.56,y+j,2,1,j>2?'#962f3e':'#e94b39')
+      pixel(x+k*d*.81,y+j,1,1,brass)
+    }
+    if(j%5===0)pixel(x-d+1,y+j,2*d-1,1,'#a34b3659')
   }
-  pixel(x-10,y+8,1,8,'#503652')
-  pixel(x+8,y+8,1,8,'#503652')
-  pixel(x-11,y+14,22,5,'#55304a')
-  for(let i=0;i<4;i++)pixel(x-8+i*5,y+15,2,2,'#ffeeaf')
-  pixel(x-14,y+13,2,Math.round(5+5*Math.cos(t*14)),'#4e2a41')
+  pixel(x-8,y-6,11,1,'white')
+  pixel(x-4,y-5,10,1,'white')
+  for(let i=0;i<7;i++){
+    pixel(x-19+i,y-7+i,2+i,1,'#bb4147')
+    pixel(x-19+i,y+7-i,2+i,1,'#8f3741')
+    pixel(x-12+i*.65,y+6+i,1,1,hull)
+    pixel(x+12-i*.65,y+6+i,1,1,hull)
+  }
+  pixel(x-10,y+11,21,6,hull)
+  pixel(x-8,y+17,16,2,hull)
+  pixel(x-11,y+11,23,1,brass)
+  for(let i=0;i<5;i++)pixel(x-8+i*4,y+13,2,2,cream)
+  pixel(x-6,y+17,11,1,brass)
+  pixel(x-15,y+14,5,2,hull)
+  const blade=Math.round(5*Math.cos(t*12))
+  pixel(x-15,y+14-blade,1,blade*2,hull)
+  pixel(x-16,y+14,3,1,brass)
+  pixel(x+11,y+13,3,1,cream)
 }
 function rocket(x,y,t){
   sprite(['...r...','..rrr..','..www..','.wwwww.','.wbbbw.','.wbcbw.','.wbbbw.','.wwwww.','rrwwwrr','rrwwwrr','r.ooo.r'],x-3,y-6,{r:'#ee4d64',w:'#faf4e4',b:'#213151',c:'#acedff',o:'#ff9444'})

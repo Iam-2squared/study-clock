@@ -568,6 +568,56 @@ function orbitalCity(a,lift){
   for(let x=cx-span;x<cx+span-3;x+=6)box(x,base+2,3,2,lit)
 }
 
+// A repeatable value per tile. Adding a detail in one district never reshuffles another.
+function grain(x,y){
+  let n=Math.imul(x,374761393)+Math.imul(y,668265263)
+  n=Math.imul(n^(n>>>13),1274126177)
+  return ((n^(n>>>16))>>>0)/4294967296
+}
+// Paint a broken silhouette with dark undersides and little clusters of sunlit foliage.
+function foliage(a,x,y,r,colors,seed){
+  const {box}=a
+  for(let i=-r;i<=r;i++){
+    const top=Math.round(Math.sqrt(r*r-i*i)*.82)
+    const ridge=Math.floor(grain(i>>1,seed)*3)
+    const shade=i>r*.45?1:0
+    box(x+i,y-top-ridge,1,top*2+ridge+Math.floor(grain(seed,i)*3),colors[0])
+    box(x+i,y-top-ridge,1,top+ridge+Math.ceil(top*.53),colors[1])
+    box(x+i,y-top-ridge,1,top+ridge,colors[3-shade])
+    box(x+i,y-top-ridge,1,1+Math.floor(grain(seed+3,i)*2),colors[4-shade])
+  }
+  for(let i=0;i<r*2;i++){
+    const u=Math.round((grain(seed,i)-.5)*r*1.78)
+    const v=Math.round((grain(seed+9,i)-.5)*Math.sqrt(r*r-u*u)*1.6)
+    const light=v+u*.28<0
+    const color=colors[light?i%2+3:i%2+1]
+    box(x+u,y+v,2+i%3,1,color)
+    if(i%3===0)box(x+u+1,y+v-1,2,1,color)
+  }
+}
+function ivy(a,x,y,size,seed){
+  for(let i=0;i<size;i++){
+    const dx=Math.round(Math.sin(seed+i*.69))
+    a.box(x+dx,y+i,1,2,'#215755')
+    if(i%2===0)a.box(x+dx+(i%4?1:-1),y+i,2,1,i%6?'#5dab43':'#9ec952')
+    if(i%9===3)a.box(x+dx-1,y+i,1,1,'#ffae94')
+  }
+}
+function awning(a,x,y,tint){
+  const {box,ink}=a
+  box(x-6,y+2,13,3,ink)
+  for(let i=-2;i<=2;i++){
+    box(x+i*2-1,y,2,4,i%2?'#fff1bc':tint)
+    box(x+i*2-1,y+4,2,1,i%2?'#db9867':ink)
+  }
+  box(x-7,y+2,2,2,tint)
+  box(x+5,y+2,2,2,tint)
+  box(x-5,y+5,1,5,ink)
+  box(x+4,y+5,1,5,ink)
+  box(x-5,y+9,10,2,'#853b38')
+  for(let i=-2;i<=1;i++)box(x+2*i,y+7+i%2,2,2,i%2?'#ffbe4d':'#ff7058')
+}
+
 // Sky Castle has no shoreline. A ring of hanging gardens grows around a living tree.
 function skyLayout(w,h,p){
   const base=Math.round(h*.798)
@@ -581,12 +631,20 @@ function skyKingdom(a,night,level){
   const tone=(color,dark)=>blend(color,dark,night*.78)
   const white=tone('#fff8df','#abb1df'),stone=tone('#e9ce92','#6169a1')
   const shade=tone('#898c83','#333968'),roof=tone('#239c9e','#266384')
-  const leaves=['#19485b','#176458','#2a9261','#6fb944','#c0dc58']
+  const leaves=['#133f49','#14645b','#21875b','#71b938','#dfed76']
+  const lowCloud=tone('#77adce','#464a89')
   const cloudBank=(y,size,c)=>{
     for(let j=-8;j<w+size;j+=size){
       const v=y+Math.round((rand()-.5)*size*1.6)
-      cloud(a,j,v,Math.floor(size*(.65+rand()*.64)),c)
-      box(j-size,v,2*size,h-v,c)
+      const d=Math.floor(size*(.65+rand()*.64))
+      cloud(a,j,v,d,c)
+      box(j-size,v,2*size,Math.max(0,h-v),c)
+      for(let i=0;i<6;i++){
+        const u=j+Math.round(grain(i,j)*size),t=v+Math.round((grain(j,i)-.5)*size)
+        disk(u,t,Math.floor(d*.42),c)
+        box(u,t+3,7+i*2,1,'#ffffff66')
+        box(u-5,t+6,9+i,2,lowCloud+'4d')
+      }
     }
   }
   cloudBank(base+8,19,tone('#b9e8f4','#6177ad'))
@@ -594,12 +652,7 @@ function skyKingdom(a,night,level){
   cloudBank(base+38,19,tone('#86cde5','#4c649e'))
 
   function bough(u,v,size){
-    for(let j=0;j<4;j++){
-      const d=Math.max(1,size-Math.floor(size*j/6))
-      disk(u-j,v-Math.ceil(j*size*.24),d,leaves[j])
-    }
-    box(u-3,v-size-1,4,2,leaves[4])
-    box(u+2,v-size+1,2,1,leaves[4])
+    foliage(a,u,v,size,leaves,size*157+u-x)
   }
   function turret(u,v,size,d){
     const top=v-size
@@ -613,11 +666,23 @@ function skyKingdom(a,night,level){
     box(u-d-1,top,2*d+2,1,white)
     box(u,top-d-6,1,5,ink)
     box(u,top-d-7,2,3,gold)
-    if(d>3)box(u+1,top-d-6,6,3,'#ee7350')
+    if(d>3){
+      box(u+1,top-d-6,4,3,'#ee7350')
+      box(u+5,top-d-5,3,2,'#b3423f')
+      box(u+5,top-d-3,2,1,'#ffb756')
+    }
+    box(u-d,top+3,1,size-4,white)
+    box(u+1,top-d+2,d-1,1,'#1d6682')
+    for(let j=top+3;j<v-2;j+=4){
+      box(u+1,j,2,1,'#a6654a')
+      box(u-d+1,j+1,1,1,shade)
+    }
     for(let j=top+5;j<v-3;j+=7){
       box(u-2,j,4,5,ink)
       box(u-1,j+1,2,3,lit)
+      box(u-2,j+4,5,1,white)
     }
+    if(p>.41&&size>11)ivy(a,u+d-1,top+2,Math.floor(size*p*.76),size)
   }
   function arcade(cx,y,width,height){
     for(let j=-width;j<=width;j++){
@@ -635,8 +700,17 @@ function skyKingdom(a,night,level){
         disk(u,v+6,3,shade)
         box(u-3,v+6,7,height-7,shade)
         box(u-2,v+5,5,height-6,deep)
-        box(u-1,v+6,2,height-8,lit)
-        if(j%30===10)box(u+4,v-1,2,7,leaves[1])
+        const age=grain(side*j,y-base)
+        box(u-1,v+6,2,height-8,age<p?lit:roof)
+        box(u-3,v+9,7,1,white)
+        box(u-1,v+3,3,1,ink)
+        if(age<p*.88)ivy(a,u+4,v-2,5+Math.floor(age*7),j)
+        if(age+.13<p&&j>10&&j%20===0)awning(a,u,v-1,side<0?'#d6563a':'#218c92')
+        if(age+.24<p){
+          box(u-4,v-4,1,6,deep)
+          box(u-5,v-5,3,3,gold)
+          box(u-4,v-5,1,2,white)
+        }
       }
     }
   }
@@ -662,15 +736,22 @@ function skyKingdom(a,night,level){
     }
     lastIsland[side]=[u,v]
     for(let j=0;j<d;j++){
-      const width=d-j
+      const width=Math.round((d-j)*(.74+.32*grain(i,j>>2)))
       box(u-width,v+j,2*width+1,1,ink)
       box(u-width,v+j,width,1,shade)
+      box(u-width,v+j,2,1,stone)
+      box(u+Math.floor(grain(i,j)*width),v+j,2,1,deep)
     }
     box(u-d,v-2,d*2,3,leaves[2])
     if(age>.23)turret(u,v-2,Math.floor(9+age*16),3)
     if(age>.67)turret(u+side*9,v,12,3)
     bough(u-4*side,v-4,4)
     if(age>.4)box(u-5,v,2,d*2,'#c6ffffaa')
+    for(let n=-d;n<d;n+=3){
+      box(u+n,v-2,3,1,leaves[4])
+      if(n%2===0)ivy(a,u+n,v-1,Math.round(d*grain(i,n)),i+n)
+    }
+    if(age>.82&&i%2)awning(a,u+4,v-11,'#d56144')
   }
   // Hanging rock, exposed roots and a luminous heart.
   const depth=Math.round(Math.min(r*.54,h*.144))
@@ -678,7 +759,12 @@ function skyKingdom(a,night,level){
     const d=Math.floor(r*Math.sqrt(1-j/depth)*(1-.35*j/depth))
     box(x-d,base+j,2*d+1,1,deep)
     box(x-d,base+j,Math.round(d*.64),1,ink)
-    if(j%6===0)box(x-d,base+j,2*d+1,1,'#52767c')
+    for(let i=-d;i<d-2;i+=4){
+      const n=grain((i+d)>>2,j>>2)
+      if(n<.2)box(x+i,base+j,4,1,'#0f283d')
+      if(n>.8)box(x+i,base+j,3,1,'#406773')
+      if((i+j)%7===0)box(x+i,base+j,2,1,'#5c8584')
+    }
   }
   for(let i=-6;i<=6;i++){
     for(let j=0;j<depth*(1.14-.11*Math.abs(i));j++){
@@ -687,7 +773,30 @@ function skyKingdom(a,night,level){
       box(u,base+j,1,2,'#ca9053')
     }
   }
+  for(let i=0;i<Math.floor(p*15);i++){
+    const side=i%2?1:-1
+    const u=x+side*Math.round(r*(.14+Math.floor(i/2)*.107))
+    const v=base+Math.round(depth*(.8-i*.029))
+    const length=Math.round(depth*(.11+.31*grain(i,41)))
+    for(let j=-5;j<length;j++){
+      const d=Math.round(1+3*(length-j)/(length+5))
+      box(u-d,v+j,d*2+1,1,ink)
+      box(u-d,v+j,1,1,shade)
+      if(j%6===0)box(u-d-1,v+j,d*2+3,1,'#ad8558')
+      if(j%6===2&&p>.53)box(u-1,v+j,1,2,lit)
+    }
+    box(u-1,v+length,3,1,gold)
+    jewel(a,u,v+length+3,2,'#94faff')
+  }
   const core=base+Math.round(depth*.64)
+  if(p>.21){
+    disk(x,core,12,deep)
+    disk(x,core,11,'#986243')
+    for(let k=0;k<16;k++){
+      const theta=k*Math.PI/8
+      box(x+10*Math.cos(theta)-1,core+10*Math.sin(theta)-1,2,2,k%2?gold:lit)
+    }
+  }
   disk(x,core,9,ink)
   disk(x,core,7,'#197f9b')
   jewel(a,x,core,6,'#5ffff1')
@@ -709,12 +818,16 @@ function skyKingdom(a,night,level){
     box(u-3,base-j,1,1,'#da8951')
     if(j%11<5)box(u+4,base-j,2,1,leaves[1])
   }
+  for(let i=-4;i<=4;i++){
+    const u=x+Math.round(spread*i/4),v=crown+Math.floor(height*.12)
+    ivy(a,u,v,Math.floor(height*(.05+.15*grain(i,35))),i)
+  }
   for(let row=0;row<3;row++){
     const d=spread*(1-row*.24)
     const size=Math.max(4,Math.round(height*.107))
     for(let i=-6;i<=6;i++){
       const u=x+Math.round(d*i/6)
-      const v=crown+Math.round(height*(.11-row*.1+.078*(i/6)**2)+3*Math.sin(i*17+row))
+      const v=crown+Math.round(height*(.11-row*.1+.078*(i/6)**2)+height*.052*Math.sin(i*17+row))
       bough(u,v,size+Math.abs((i*5+row)%4))
     }
   }
@@ -738,12 +851,25 @@ function skyKingdom(a,night,level){
   for(let i=-r+4;i<r;i+=8){
     if(Math.abs(i)<9)continue
     bough(x+i,base-1,3+Math.abs(i%3))
-    if(i%3===0)box(x+i,base,2,6+Math.abs(i%7),leaves[2])
+    if(i%3===0)ivy(a,x+i,base,6+Math.abs(i%7),i)
+    if(p>.39)ivy(a,x+i+3,base,Math.floor(4+p*grain(33,i)*12),i)
   }
   disk(x,base-5,6,ink)
   box(x-6,base-5,13,6,ink)
   disk(x,base-5,4,lit)
   box(x-4,base-5,9,5,lit)
+  if(p>.17){
+    for(const side of [-1,1]){
+      box(x+side*6,base-10,2,10,stone)
+      box(x+side*6-1,base-11,4,2,white)
+      box(x+side*6,base-14,2,3,gold)
+    }
+    box(x-3,base-6,7,6,'#824442')
+    box(x,base-6,1,6,deep)
+    box(x-2,base-3,1,1,gold)
+    box(x+2,base-3,1,1,gold)
+    for(let k=0;k<4;k++)box(x-5-k,base+k,11+k*2,1,k%2?shade:stone)
+  }
   if(stage===3)for(let i=-2;i<=2;i++)peak(a,x+i*11,base,5,13,'#ff6027','#ffcf5d')
   cloudBank(h+5,11,tone('#fff9e9','#acbfe8'))
 }
