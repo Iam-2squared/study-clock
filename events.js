@@ -404,11 +404,11 @@ function spaceTraffic(t,lift){
 let previousBuild=null
 function constructionLayer(world,w,h,p){
   const plots=new Map(),old=previousBuild
-  const canCelebrate=!!state.start&&!reduced.matches&&old?.world===world&&old.w===w&&old.h===h&&p>old.p&&p-old.p<.04
+  const canCelebrate=!!state.start&&!reduced.matches&&old?.world===world&&old.w===w&&old.h===h&&p>old.p&&scene.batch===old.batch+1
   const now=performance.now()
   const bursts=old?.world===world&&old.w===w&&old.h===h&&state.start?
     old.bursts.filter(b=>now-b.start<1500):[]
-  previousBuild={world,w,h,p,plots,bursts}
+  previousBuild={world,w,h,p,plots,bursts,batch:scene.batch}
   return {
     bridges:[],mills:[],
     site(id,x,y,phase){

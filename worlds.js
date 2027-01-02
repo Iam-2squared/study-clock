@@ -30,11 +30,20 @@ const achievements={
   candy:'You built the sweetest kingdom!'
 }
 const clamp=n=>Math.min(1,Math.max(0,n))
-// Visual growth is front-loaded. The timer, break penalties and finish still use real milliseconds.
+// All architecture and population use the same completed study intervals.
+const BUILD_MS=20000, HOMES_PER_BUILD=3
+function completedStudy(ms){return Math.floor(ms/BUILD_MS)*BUILD_MS}
 const milestones=[
-  [0,0],[2,.03],[10,.085],[30,.16],[60,.225],[180,.31],[600,.4],
-  [1500,.49],[3600,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
+  [0,0],[20,.05],[40,.085],[60,.115],[120,.175],[180,.225],[420,.31],
+  [1200,.4],[2400,.49],[4800,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
 ]
+function constructionPlan(total,debt){
+  const checkpoint=completedStudy(total)
+  const wealth=checkpoint-debt*Math.min(1,(MAX-checkpoint)/HOUR)
+  const credit=completedStudy(Math.max(0,wealth))
+  const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):credit/BUILD_MS*HOMES_PER_BUILD
+  return {batch:checkpoint/BUILD_MS,level,progress:growth(credit/1000)}
+}
 function growth(seconds){
   for(let i=1;i<milestones.length;i++){
     const [end,to]=milestones[i]
