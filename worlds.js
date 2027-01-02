@@ -31,11 +31,12 @@ const achievements={
 }
 const clamp=n=>Math.min(1,Math.max(0,n))
 // All architecture and population use the same completed study intervals.
-const BUILD_MS=20000, HOMES_PER_BUILD=3
+const BUILD_MS=60_000, HOMES_PER_BUILD=3
 function completedStudy(ms){return Math.floor(ms/BUILD_MS)*BUILD_MS}
+// Keep the early milestones one build apart, then taper toward the 20-hour finish.
 const milestones=[
-  [0,0],[20,.05],[40,.085],[60,.115],[120,.175],[180,.225],[420,.31],
-  [1200,.4],[2400,.49],[4800,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
+  [0,0],[60,.05],[120,.085],[180,.115],[360,.175],[540,.225],[1260,.31],
+  [3600,.4],[7200,.49],[14400,.58],[21600,.68],[32400,.77],[50400,.88],[72000,1]
 ]
 function constructionPlan(total,debt){
   const checkpoint=completedStudy(total)

@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Study Clock</title>
+<meta name="apple-mobile-web-app-title" content="Study Clock">
 <meta name="description" content="勉強するほど街や世界が成長する学習タイマー。13種類のドット絵の世界で、勉強をもっと楽しく。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Study Clock">
@@ -933,7 +934,7 @@ function animate(){
 }
 document.addEventListener('visibilitychange',()=>{tick();animate()})
 // Show what a short study session can build, even for worlds that start with one hut.
-const sample=constructionPlan(180000,0)
+const sample=constructionPlan(9*BUILD_MS,0)
 const preview=document.createElement('canvas')
 preview.width=210
 preview.height=300
