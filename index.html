@@ -297,8 +297,9 @@ function loss(){
   const minutes=breakTime()/60000
   return Math.max(0,minutes-5)*30000+Math.floor(minutes/15)*300000
 }
-function damage(){
-  const repair=state.start?Math.max(0,Date.now()-state.start):0
+function damage(ms=elapsed()){
+  // Repair on the same boundaries as building, even across pauses and timer resets.
+  const repair=state.start?completedStudy(state.past+ms)-completedStudy(state.past+state.elapsed):0
   return Math.max(0,state.debt-repair)
 }
 function settle(){
@@ -375,10 +376,7 @@ function tick(){
   $('play').ariaLabel=state.start?'Pause':s?'Resume':'Start'
   $('icon').setAttribute('d',state.start?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z')
   const total=Math.min(MAX,state.past+ms)
-  const wealth=total-(damage()+loss())*Math.min(1,(MAX-total)/HOUR)
-  const seconds=Math.floor(Math.max(0,wealth)/1000)
-  const progress=growth(seconds)
-  const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):Math.floor(seconds/2)
+  const {batch,level,progress}=constructionPlan(total,damage(ms)+loss())
   const stage=Math.min(3,Math.floor(rest/300000))
   $('alarm').hidden=stage!==3
   document.body.classList.toggle('danger',stage===3)
@@ -386,10 +384,10 @@ function tick(){
   const daySecond=Math.floor((state.past+ms)/1000)%1200
   const world=state.era||eras[selected]?.id
   const hours=Math.floor(total/HOUR)
-  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,seconds,hours].join('/')
+  const key=[world,!!state.era,!!state.paused,level,stage,frame,daySecond,batch,hours].join('/')
   if(key===last)return
   last=key
-  scene={progress,second:daySecond,world,stage,hours}
+  scene={progress,second:daySecond,world,stage,hours,batch}
   document.body.dataset.world=world||'locked'
   const unit=Math.max(1,Math.min(innerWidth/225,innerHeight/300))
   const sky=$('sky')
@@ -554,7 +552,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   }
   const activity=canvas===$('sky')?constructionLayer(era,w,h,progress):null
   if(activity)scene.activity=activity
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night,level}
   if(era==='sky'){
     hinterland(tools,skyColors[2])
     highCity(tools)
@@ -705,6 +703,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       building(x,shore-3,floors,i)
       finishHome(tools,x,shore-3,floors,i)
       activity?.site('front'+i,x,shore+offset-16-floors*6,floors)
+      if(lift<=.08)renovate(tools,'street',x+(i%2?7:-7),shore-13,i,n,built-n,offset)
     }
     else if(i%3===1&&progress<.016)continue
     else if(realm){
@@ -934,11 +933,12 @@ function animate(){
 }
 document.addEventListener('visibilitychange',()=>{tick();animate()})
 // Show what a short study session can build, even for worlds that start with one hut.
+const sample=constructionPlan(180000,0)
 const preview=document.createElement('canvas')
 preview.width=210
 preview.height=300
 for(const choice of choices){
-  draw(preview,choice.dataset.era,90,0,0,0,growth(180))
+  draw(preview,choice.dataset.era,sample.level,0,0,0,sample.progress)
   const card=choice.querySelector('canvas')
   card.width=210
   card.height=140

@@ -30,11 +30,20 @@ const achievements={
   candy:'You built the sweetest kingdom!'
 }
 const clamp=n=>Math.min(1,Math.max(0,n))
-// Visual growth is front-loaded. The timer, break penalties and finish still use real milliseconds.
+// All architecture and population use the same completed study intervals.
+const BUILD_MS=20000, HOMES_PER_BUILD=3
+function completedStudy(ms){return Math.floor(ms/BUILD_MS)*BUILD_MS}
 const milestones=[
-  [0,0],[2,.03],[10,.085],[30,.16],[60,.225],[180,.31],[600,.4],
-  [1500,.49],[3600,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
+  [0,0],[20,.05],[40,.085],[60,.115],[120,.175],[180,.225],[420,.31],
+  [1200,.4],[2400,.49],[4800,.58],[10800,.68],[21600,.77],[43200,.88],[72000,1]
 ]
+function constructionPlan(total,debt){
+  const checkpoint=completedStudy(total)
+  const wealth=checkpoint-debt*Math.min(1,(MAX-checkpoint)/HOUR)
+  const credit=completedStudy(Math.max(0,wealth))
+  const level=wealth<0?-Math.min(3,Math.ceil(-wealth/45000)):credit/BUILD_MS*HOMES_PER_BUILD
+  return {batch:checkpoint/BUILD_MS,level,progress:growth(credit/1000)}
+}
 function growth(seconds){
   for(let i=1;i<milestones.length;i++){
     const [end,to]=milestones[i]
@@ -44,6 +53,43 @@ function growth(seconds){
     }
   }
   return 1
+}
+// After each row fills, the same three crews move on to fittings. Derive
+// the last visit to each address from earned work so reloads keep the design.
+function renovate(a,id,x,y,index,count,completed,offset=0){
+  if(completed<=index||a.stage>=2)return
+  const visit=1+Math.floor((completed-index-1)/count)
+  const {box,ink,lit,era,progress:p}=a
+  const fabric=['#ea6956','#4fb6ad','#eba84e','#a884e0','#e48db0'][(visit+index*2)%5]
+  const pattern=(visit+index)%3
+  if(era==='modern'||era==='mars'){
+    // Edge-lit fins, alternating banks of glass and roof beacons.
+    box(x-4,y-7,9,8,ink)
+    box(x-3,y-6,7,1,lit)
+    for(let j=0;j<3;j++){
+      box(x-3+3*j,y-4,1,3,j===pattern?lit:fabric)
+    }
+    if(p>.48)box(x-2+pattern*2,y-9,1,2,lit)
+  }else{
+    // Pennants become embroidered, then get their own hanging lights.
+    box(x-4,y-9,9,2,ink)
+    box(x-3,y-9,7,1,lit)
+    box(x-3,y-7,7,7,ink)
+    box(x-2,y-7,5,6,fabric)
+    box(x-1,y-1,3,2,fabric)
+    if(pattern===0){
+      box(x-1,y-5,3,1,lit)
+      box(x,y-6,1,3,lit)
+    }else if(pattern===1){
+      box(x-2,y-5,5,2,lit)
+    }else{
+      box(x-1,y-6,1,4,lit)
+      box(x+1,y-6,1,4,lit)
+    }
+    if(p>.38)box(x-2,y-2,5,1,lit)
+    if(p>.64)box(x,y+1,1,2,lit)
+  }
+  a.activity?.site(id+index,x,y+offset-6,visit)
 }
 function floorsFor(i,p){
   return 1+(i%3===0&&p>=.045?1:0)+Math.floor(p*(3+i*7%5*.55)+(i%5)*.2)
@@ -560,7 +606,8 @@ function orbitalCity(a,lift){
   const {base,span}=orbitLayout(w,h,lift)
   const cx=Math.round(w/2),age=clamp((p-.4)/.6)
   // Modular habitats, trusses and solar arrays assembled above the planet.
-  for(let i=0;i<=Math.floor((span-9)/19)*2;i++){
+  const modules=1+Math.floor((span-9)/19)*2
+  for(let i=0;i<modules;i++){
     const x=cx+(i%2?1:-1)*Math.ceil(i/2)*19
     const size=Math.round(6+age*(20+(i*17%43)))
     const y=base-size
@@ -580,6 +627,7 @@ function orbitalCity(a,lift){
       box(x-9,y-3,19,5,'#d3efff')
       box(x-8,y-2,17,2,'#665f98')
     }
+    if(size>=13)renovate(a,'module',x,y+10,i,modules,a.level)
     if(i===0||Math.ceil(i/2)%2===0){
       box(x-2,base,5,17,ink)
       box(x-15,base+12,31,11,'#a1cdff')
@@ -898,6 +946,12 @@ function skyKingdom(a,night,level){
     bough(x+i,base-1,3+Math.abs(i%3))
     if(i%3===0)ivy(a,x+i,base,6+Math.abs(i%7),i)
     if(p>.39)ivy(a,x+i+3,base,Math.floor(4+p*grain(33,i)*12),i)
+  }
+  if(r>=39){
+    for(let i=0;i<6;i++){
+      const u=x+(i%2?1:-1)*Math.round(r*(.27+.23*Math.floor(i/2)))
+      renovate(a,'arch',u,base-4,i,6,level-6)
+    }
   }
   disk(x,base-5,6,ink)
   box(x-6,base-5,13,6,ink)
