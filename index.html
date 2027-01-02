@@ -552,7 +552,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
   }
   const activity=canvas===$('sky')?constructionLayer(era,w,h,progress):null
   if(activity)scene.activity=activity
-  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night}
+  const tools={w,h,ctx,box,disk,pine,palm,rand,ink,lit,shore,stage,progress,era,realm,second,activity,night,level}
   if(era==='sky'){
     hinterland(tools,skyColors[2])
     highCity(tools)
@@ -703,6 +703,7 @@ function draw(canvas,era,level=0,stage=0,frame=0,second=0,progress=0){
       building(x,shore-3,floors,i)
       finishHome(tools,x,shore-3,floors,i)
       activity?.site('front'+i,x,shore+offset-16-floors*6,floors)
+      if(lift<=.08)renovate(tools,'street',x+(i%2?7:-7),shore-13,i,n,built-n,offset)
     }
     else if(i%3===1&&progress<.016)continue
     else if(realm){
